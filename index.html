@@ -289,6 +289,31 @@ button, input { font: inherit; }
 .who span { margin-left: auto; color: var(--hi); font-weight: 700; }
 .newhere { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 0; border-radius: 12px; padding: 10px 14px; box-shadow: inset 0 0 0 2px var(--hi); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; text-align: left; }
 .newhere b { color: var(--hi); }
+.daily { display: flex; align-items: center; gap: 12px; width: 100%; background: linear-gradient(135deg, #0e6f8a, #123d9c); border: 0; border-radius: 14px; padding: 10px 14px; box-shadow: inset 0 0 0 2px #6ff3ff, 0 4px 0 #0a2a6b; color: #fff; font: inherit; cursor: pointer; text-align: left; position: relative; overflow: hidden; }
+.daily:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #6ff3ff, 0 2px 0 #0a2a6b; }
+.dcal { flex: none; width: 44px; height: 46px; border-radius: 7px; background: var(--paper); color: var(--ink); display: grid; grid-template-rows: 15px 1fr; overflow: hidden; box-shadow: 0 3px 0 rgba(0,0,0,.3); text-align: center; }
+.dcal em { font: 800 10px/15px var(--sans); font-style: normal; background: #ff5a4e; color: #fff; letter-spacing: .06em; }
+.dcal b { font: 22px/31px var(--display); }
+.dtx { display: grid; gap: 2px; min-width: 0; }
+.dtx b { font: 18px/1.1 var(--display); letter-spacing: .01em; }
+.dtx small { font-size: 13px; color: #c9f6ff; font-weight: 600; }
+.daily .dgo { margin-left: auto; font-weight: 800; color: #6ff3ff; font-size: 18px; }
+.daily.done .dtx small { color: #fff; }
+.streak { color: #ffd23f; font-weight: 800; }
+body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s ease-in-out infinite alternate; }
+.dailyres { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.18); font-size: 14px; }
+.dailyres b { color: var(--hi); }
+@media (max-height: 760px) {
+  .daily { padding: 7px 12px; gap: 10px; }
+  .dcal { width: 36px; height: 38px; grid-template-rows: 13px 1fr; } .dcal em { font-size: 9px; line-height: 13px; } .dcal b { font-size: 18px; line-height: 25px; }
+  .dtx b { font-size: 16px; } .dtx small { font-size: 12px; }
+}
+@media (max-height: 700px) { .tag { display: none; } }
+@media (max-height: 620px) {
+  .daily { padding: 6px 12px; } .dcal { width: 32px; height: 32px; grid-template-rows: 11px 1fr; } .dcal em { font-size: 8px; line-height: 11px; } .dcal b { font-size: 15px; line-height: 21px; }
+  .dtx { display: flex; align-items: baseline; gap: 8px; } .dtx small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.copied { color: #6ff3ff; font-weight: 700; font-size: 14px; margin-top: 6px; min-height: 18px; }
 .newhere span { margin-left: auto; color: var(--hi); font-weight: 800; }
 .btn.playbtn { min-height: 62px; display: grid; place-items: center; gap: 3px; font: 22px/1 var(--display); padding: 10px 16px 12px; }
 .btn.playbtn small { font: 600 13px/1.2 var(--sans); color: #4a3d00; }
@@ -321,6 +346,8 @@ button, input { font: inherit; }
 .mcard h3 { flex-wrap: wrap; row-gap: 2px; }
 @media (max-height: 620px), (max-width: 360px) {
   .tag, .who, .btn.playbtn small { display: none; }
+  .dcal { width: 38px; height: 40px; grid-template-rows: 13px 1fr; } .dcal em { font-size: 9px; line-height: 13px; } .dcal b { font-size: 19px; line-height: 27px; }
+  .daily { padding: 8px 12px; } .dtx b { font-size: 16px; }
   .btn.playbtn { min-height: 52px; }
   .newhere { font-size: 14px; }
   .newhere .opt { display: none; }
@@ -680,6 +707,7 @@ class Board {
   constructor(seed) {
     this.seed = seed == null ? (Math.random() * 2 ** 32) >>> 0 : seed;
     this.rand = mulberry32(this.seed);
+    this.jrand = mulberry32((this.seed ^ 0x5bd1e995) >>> 0);   // where junk lands: same for everyone on a seeded board
     this.colRand = Array.from({ length: COLS }, (_, c) => mulberry32((this.seed ^ Math.imul(c + 1, 0x9E3779B1)) >>> 0));
     this.grid = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, (_, c) => tile(letterFrom(this.colRand[c]), { from: "top", drop: ROWS })));
     this.incomingB = 0; this.incomingR = 0; this.sentB = 0; this.sentR = 0; this.landAt = 0;
@@ -742,7 +770,7 @@ class Board {
   junkify(n) {
     const free = this.freeTiles(), landed = [];
     for (let i = 0; i < n && free.length; i++) {
-      const [r, c] = free.splice(lrnd(free.length), 1)[0];
+      const [r, c] = free.splice(Math.floor(this.jrand() * free.length), 1)[0];
       const t = this.grid[r][c];
       t.junk = true; landed.push(t);
     }
@@ -1477,14 +1505,118 @@ const HERO = (() => {
   }
   return cells.join("");
 })();
+// ---------------------------------------------------------------------------
+// Daily challenge: one board a day, the same for everyone (seeded by the date),
+// 3 minutes to score as much as you can. The first run of the day is the one
+// that counts; it's saved as you play, so quitting halfway still counts.
+// Later runs that day are practice.
+// ---------------------------------------------------------------------------
+const DAILY_MS = 180000, DAILY_PACE = "normal", DAILY_START = Date.UTC(2026, 11, 14);
+const PLAY_URL = "https://edwardtear.github.io/typecrossfire/";
+const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+let dailyOfficial = false;
+function today() {
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+  return { key: `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+    n: Math.round((Date.UTC(y, m, day) - DAILY_START) / 864e5) + 1, mon: MONTHS[m], day,
+    seed: [...`tc-daily-${y}-${m + 1}-${day}`].reduce((a, ch) => (Math.imul(a ^ ch.charCodeAt(0), 16777619)) >>> 0, 2166136261) };
+}
+function loadDaily() {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem("tc-daily")) || {}; } catch {}
+  return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+}
+function saveDaily(d) {
+  const keys = Object.keys(d).sort();   // keep the last 90 days
+  for (const k of keys.slice(0, Math.max(0, keys.length - 90))) delete d[k];
+  try { localStorage.setItem("tc-daily", JSON.stringify(d)); } catch {}
+}
+function dailyStreak(d = loadDaily()) {
+  const t = new Date(); let n = 0;
+  const key = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  if (!d[key(t)]) t.setDate(t.getDate() - 1);   // today not played yet: the streak is still alive from yesterday
+  while (d[key(t)]) { n++; t.setDate(t.getDate() - 1); }
+  return n;
+}
+function dailyButton() {
+  const t = today(), mine = loadDaily()[t.key], st = dailyStreak();
+  const sub = mine
+    ? `✓ ${mine.score.toLocaleString()} today${st > 1 ? ` · <span class="streak">🔥 ${st} days</span>` : ""} · practice`
+    : `One board for everyone · 3 min${st ? ` · <span class="streak">🔥 ${st}</span>` : ""}`;
+  return `<button type="button" class="daily${mine ? " done" : ""}" data-act="daily"><span class="dcal" aria-hidden="true"><em>${t.mon}</em><b>${t.day}</b></span><span class="dtx"><b>Daily #${t.n}</b><small>${sub}</small></span><span class="dgo" aria-hidden="true">→</span></button>`;
+}
+function startDaily() {
+  if (room) leaveMatch(true);
+  const t = today(), d = loadDaily();
+  mode = "daily"; bot = null; matchPace = DAILY_PACE;
+  dailyOfficial = !d[t.key];
+  newBoard(t.seed);
+  me.dailyKey = t.key; me.dailyN = t.n;
+  if (dailyOfficial) dailySave(false);
+  renderOpp(null);
+  document.body.classList.add("dailyrun");
+  startPlaying();
+  burst(dailyOfficial ? `DAILY #${t.n}` : "PRACTICE", "go");
+}
+// Save the official run as it goes, so closing the app still keeps the score.
+function dailySave(done) {
+  if (mode !== "daily" || !dailyOfficial || !me.dailyKey) return;
+  const d = loadDaily();
+  d[me.dailyKey] = { n: me.dailyN, score: me.score, words: me.cleared, longest: me.longest, combo: me.bestChain, done: !!done };
+  saveDaily(d);
+}
+const dailyLeft = () => Math.max(0, DAILY_MS - elapsed());
+function dailyClock() {
+  const s = Math.ceil(dailyLeft() / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function dailyTimeUp() {
+  phase = "over"; pausedElapsed = DAILY_MS;
+  sfx.win(); buzz([30, 60, 30]); burst("TIME!", "ko");
+  render();
+  dailyEnd("Time's up!", `You scored <b>${me.score.toLocaleString()}</b> on today's board.`);
+}
+function dailyEnd(title, line) {
+  const wasOfficial = dailyOfficial;
+  dailySave(true);
+  dailyOfficial = false;
+  me.shareText = dailyShareText();
+  showEnd(title, line, wasOfficial);
+}
+function dailyShareText() {
+  const d = loadDaily()[me.dailyKey] || { score: me.score, words: me.cleared, longest: me.longest, combo: me.bestChain };
+  const st = dailyStreak();
+  const url = window.TC_WEB ? location.origin + location.pathname : PLAY_URL;
+  return [`Type Crossfire · Daily #${me.dailyN}`,
+    `🏆 ${d.score.toLocaleString()} points · ${d.words} word${d.words === 1 ? "" : "s"}`,
+    (d.longest ? `🔤 Longest: ${d.longest.toUpperCase()}` : "") + (d.combo > 1 ? ` · ⚡ Combo ×${d.combo}` : ""),
+    st > 1 ? `🔥 ${st}-day streak` : "",
+    `Can you beat me? ${url}`].filter(Boolean).join("\n");
+}
+async function shareDaily(btn) {
+  const text = me.shareText || dailyShareText(), note = $("copied");
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ text }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  if (!ok) {   // older browsers: copy through a hidden text box
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  if (note) note.textContent = ok ? "Copied! Paste it to your friends." : "Couldn't copy here. Take a screenshot instead.";
+}
 function showMenu() {
   const s = loadStats(), wins = s.wins.easy + s.wins.normal + s.wins.hard + s.wins.online;
   overlay(`
     <h1 class="sr">Type Crossfire</h1>
     <div class="hero" aria-hidden="true">${HERO}</div>
-    <p class="tag">Find words. Clear them. Bury your rival in junk.</p>
+    ${tutDone() ? `<p class="tag">Find words. Clear them. Bury your rival in junk.</p>` : ""}
     <button type="button" class="who" data-act="settings">Playing as <b>${esc(myName || "Player")}</b>${s.games ? ` · ${wins} win${wins === 1 ? "" : "s"}` : ""}<span>Edit</span></button>
     ${tutDone() ? "" : `<button type="button" class="newhere" data-act="tutorial"><b>New here?</b><em>Try the <i class="opt">1-minute </i>tutorial</em><span>→</span></button>`}
+    ${dailyButton()}
     <button type="button" class="btn playbtn" data-act="solo">Play solo<small>Survive the junk as long as you can</small></button>
     <section class="mcard">
       <h3>Vs bot</h3>
@@ -1532,9 +1664,15 @@ function showRules() {
       <li><b>Attack:</b> 3 letters send 1 junk square, 4 send 2, 5+ send 4, and a 7+ letter word adds 6 more. 2-letter words send none.</li>
       <li><b>Combo:</b> squares that drop into your word's gap glow cyan with a ✦. Use one in your next word within 8 s for ×2, then ×3, then ×4: your score multiplies and your attack gets +1, +3, then +5 extra junk. A word without a glowing square starts again at ×1. 2-letter words don't count either way.</li>
       <li><b>Defend:</b> junk heading your way lands after 3 s; your words cancel it first. Clear a word next to a black square to free it.</li>
+      <li><b>Daily challenge:</b> one new board a day, the same for everyone. Score as much as you can in 3 minutes. Your first run of the day is your score; after that you can practise the board. Play every day to build a 🔥 streak.</li>
       <li><b>HP:</b> you start with ${JUNK_LIMIT}. Every black junk square on your board costs 1 HP, and freeing one gives it back. <b>0 HP and you lose.</b> A little junk also appears on its own over time (set <b>Junk speed</b> in Settings).</li>
     </ul>
     <div class="menu"><button class="btn" data-act="tutorial">Try the tutorial</button><button class="btn alt" data-act="menu">Back</button></div>`);
+}
+function dailyResHTML(official) {
+  const d = loadDaily()[me.dailyKey], st = dailyStreak();
+  if (official) return `<p class="dailyres">Today's score is saved${st > 1 ? ` · <span class="streak">🔥 ${st}-day streak</span>` : ""}. A new board comes tomorrow.</p>`;
+  return `<p class="dailyres">Practice run. Your score for today stays <b>${(d?.score || 0).toLocaleString()}</b>.</p>`;
 }
 // The longest everyday words still on your board when the game ended.
 function missedWords(B, n = 3) {
@@ -1555,9 +1693,10 @@ function missedHTML() {
   return `<div class="missed"><span>You could have made</span><div>${words.map(w =>
     `<b>${[...w.toUpperCase()].map(ch => `<i>${ch}</i>`).join("")}</b>`).join("")}</div></div>`;
 }
-function showEnd(title, line) {
+function showEnd(title, line, official) {
   let buttons;
-  if (mode === "solo") buttons = `<button class="btn" data-act="solo">Play again</button><button class="btn alt" data-act="menu">Menu</button>`;
+  if (mode === "daily") buttons = `<button class="btn" data-act="share">Share score</button><button class="btn alt" data-act="daily">Practice this board</button><button class="btn alt" data-act="menu">Menu</button>`;
+  else if (mode === "solo") buttons = `<button class="btn" data-act="solo">Play again</button><button class="btn alt" data-act="menu">Menu</button>`;
   else if (mode === "bot") buttons = `<button class="btn" data-act="bot" data-lvl="${bot.level}">Play again</button><button class="btn alt" data-act="menu">Menu</button>`;
   else buttons = `<button class="btn" data-act="rematch" id="rematchBtn" ${readyN > curN ? "disabled" : ""}>${readyN > curN ? "Waiting for opponent…" : "Rematch"}</button><button class="btn alt" data-act="leave">Leave match</button>`;
   const cls = title === "You win" ? "win" : title === "You lose" ? "lose" : "";
@@ -1570,8 +1709,9 @@ function showEnd(title, line) {
     <div class="endscore"><div><b>${me.score}</b><span>score</span></div><div><b>${me.cleared}</b><span>word${me.cleared === 1 ? "" : "s"}</span></div><div><b>${clock()}</b><span>time</span></div></div>
     <div class="endstats">${stats}</div>
     ${(me.bests || []).map(b => `<span class="newbest">★ New best: ${esc(b)}</span>`).join("")}
+    ${mode === "daily" ? dailyResHTML(official) : ""}
     ${missedHTML()}
-    <div class="menu">${buttons}</div>`);
+    <div class="menu">${buttons}</div>${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`);
 }
 
 $("overlay").addEventListener("click", e => {
@@ -1582,6 +1722,8 @@ $("overlay").addEventListener("click", e => {
   const act = btn.dataset.act;
   if (act === "resume") resumeGame();
   else if (act === "solo") startSolo();
+  else if (act === "daily") startDaily();
+  else if (act === "share") shareDaily(btn);
   else if (act === "bot") startBot(btn.dataset.lvl);
   else if (act === "menu") toMenu();
   else if (act === "create") createMatch();
@@ -1640,7 +1782,7 @@ function clearView() {
   hintSet.clear(); $("coach").hidden = true;
   say("");
 }
-function newBoard(seed) { clearView(); me = new Board(seed, relaxed); }
+function newBoard(seed) { clearView(); document.body.classList.remove("dailyrun"); $("level").classList.remove("urgent"); me = new Board(seed, relaxed); }
 function startPlaying() {
   phase = "playing";
   playStart = performance.now();
@@ -1663,7 +1805,7 @@ function startSolo() {
 function toMenu() {
   if (room) leaveMatch(true);
   mode = "menu"; phase = "menu"; bot = null;
-  document.body.classList.remove("paused");
+  document.body.classList.remove("paused", "dailyrun"); $("level").classList.remove("urgent");
   $("coach").hidden = true; hintSet.clear();
   renderOpp(null);
   showMenu();
@@ -1728,6 +1870,7 @@ function submit() {
   const rects = path.map(t => tileEls.get(t.id)?.getBoundingClientRect());
   const res = me.clear(w, path, performance.now());
   typed = "";
+  dailySave(false);
 
   // explode
   for (const t of path) { tileEls.get(t.id)?.classList.add("pop"); tileEls.delete(t.id); }
@@ -1772,7 +1915,8 @@ function lose() {
   phase = "over"; me.lost = true; pausedElapsed = elapsed();
   shakeScreen(12); sfx.lose(); buzz(200); burst(versus() ? "K.O." : "GAME OVER", "ko");
   render(); crumble();
-  if (mode === "solo") showEnd("Buried in junk", `You lasted ${clock()}.`);
+  if (mode === "daily") dailyEnd("Buried in junk", `Buried with ${dailyClock()} left. You scored <b>${me.score.toLocaleString()}</b>.`);
+  else if (mode === "solo") showEnd("Buried in junk", `You lasted ${clock()}.`);
   else if (mode === "bot") showEnd("You lose", `The ${bot.level} bot buried you in junk.`);
   else showEnd("You lose", `${esc(oppName(findOpp()))}'s junk buried you.`);
   publish(true);
@@ -1805,7 +1949,13 @@ function tick(now) {
       if (rowTimer >= rowInterval()) { rowTimer = 0; dripAll(); }
       if (phase === "playing") onJunk(me.landJunk(now), false);
     }
-    $("level").textContent = clock();
+    if (mode === "daily" && phase === "playing") {
+      const left = dailyLeft(), lv = $("level"), sec = Math.ceil(left / 1000);
+      lv.classList.toggle("urgent", left <= 15000);
+      if (left <= 10000 && lv.dataset.s !== String(sec)) { lv.dataset.s = sec; sfx.tick?.(); }
+      if (left <= 0) dailyTimeUp();
+    }
+    $("level").textContent = mode === "daily" ? dailyClock() : clock();
     if (bot && phase === "playing") botTick(now);
   }
   drawLive(phase === "paused" ? pausedAt : now);
@@ -1827,7 +1977,7 @@ function handleKey(key) {
   if (key === " " && canPause()) { pauseGame(); return true; }
   if (phase !== "playing") {
     if (key === "Enter" && phase === "over") {
-      if (mode === "solo") startSolo(); else if (mode === "bot") startBot(bot.level); else rematch();
+      if (mode === "daily") startDaily(); else if (mode === "solo") startSolo(); else if (mode === "bot") startBot(bot.level); else rematch();
       return true;
     }
     return false;
@@ -1948,7 +2098,7 @@ menuBtn.addEventListener("click", () => {
 
 // Button feedback: every tap sinks the button (CSS), sends a ripple from the
 // finger, plays a sound that fits what it does, and a tiny buzz on Android.
-const START_ACTS = new Set(["solo", "bot", "create", "join", "rematch", "resume", "tutorial", "tutnext"]);
+const START_ACTS = new Set(["daily", "solo", "bot", "create", "join", "rematch", "resume", "tutorial", "tutnext"]);
 const BACK_ACTS = new Set(["menu", "leave"]);
 const TICK_ACTS = new Set(["pace", "kbd", "snd", "mus", "lbtab", "lbpace"]);
 document.addEventListener("pointerdown", e => {
@@ -1998,7 +2148,7 @@ function musicTick(now) {
 // Every deadline in the game is a timestamp, so resuming shifts them all
 // forward by however long the pause lasted.
 let pausedAt = 0;
-const canPause = () => phase === "playing" && (mode === "solo" || mode === "bot");
+const canPause = () => phase === "playing" && (mode === "solo" || mode === "bot" || mode === "daily");
 function pauseGame() {
   if (!canPause()) return;
   pausedAt = performance.now();
@@ -2006,7 +2156,7 @@ function pauseGame() {
   phase = "paused";
   typed = ""; pick = null; swipe = null; say("");
   document.body.classList.add("paused");
-  const again = mode === "solo" ? `data-act="solo"` : `data-act="bot" data-lvl="${bot.level}"`;
+  const again = mode === "daily" ? `data-act="daily"` : mode === "solo" ? `data-act="solo"` : `data-act="bot" data-lvl="${bot.level}"`;
   overlay(`<h2>Paused</h2><p>${clock()} played · ${me.score} points</p>
     <div class="menu"><button class="btn" data-act="resume">Resume</button><button class="btn alt" ${again}>Restart</button><button class="btn alt" data-act="menu">Quit to menu</button></div>`);
   render();
