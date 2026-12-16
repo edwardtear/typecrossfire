@@ -362,6 +362,30 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 .panel .big { font: 120px/1 var(--display); color: var(--hi); text-shadow: 0 6px 0 var(--ink); }
 .panel .code { font: 46px/1 var(--display); letter-spacing: .12em; color: var(--hi); margin: 12px 0; }
 .endscore { display: flex; gap: 22px; margin: 14px 0 4px; }
+.vsstats { width: 100%; border-collapse: collapse; margin: 12px 0 2px; font-size: 14px; table-layout: fixed; }
+.vsstats th { font: 13px/1.2 var(--display); color: var(--muted); text-align: right; padding: 0 0 6px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vsstats th:first-child { text-align: left; width: 30%; padding-left: 0; }
+.vsstats td:first-child { padding-left: 0; }
+@media (max-height: 620px) { .vsstats td { padding: 3px 0 3px 8px; } .emobar button { height: 34px; } }
+.vsstats th.mine { color: var(--hi); }
+.vsstats td { border-top: 1px solid var(--line); padding: 5px 0 5px 8px; text-align: right; color: var(--text); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vsstats td:first-child { text-align: left; color: var(--muted); font-weight: 400; }
+.vsstats td.best { color: var(--hi); }
+.vsstats td.best::before { content: "★ "; font-size: 11px; }
+.vsstats td.wait { color: var(--muted); font-weight: 400; }
+.emobar { display: flex; justify-content: center; gap: 4px; margin: 12px 0 0; }
+.emobar button { flex: 1 1 0; max-width: 42px; min-width: 0; height: 38px; border-radius: 10px; border: 0; background: rgba(255,255,255,.1); font: 20px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; cursor: pointer; padding: 0; color: var(--text); }
+.emobar button.gg { font: 13px/1 var(--display); }
+.emobar button:active { transform: scale(.9); background: rgba(255,255,255,.2); }
+.emobar button:disabled { opacity: .4; }
+.emohint { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 0; min-height: 16px; }
+.emofly { position: fixed; z-index: 60; pointer-events: none; display: grid; justify-items: center; gap: 2px; animation: emofly 2.6s ease-out forwards; }
+.emofly b { font: 64px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
+.emofly b.gg { font: 44px/1 var(--display); color: var(--hi); -webkit-text-stroke: 2px var(--ink); }
+.emofly span { font-size: 12px; font-weight: 800; background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.emofly.them span { background: #ff5a4e; }
+@keyframes emofly { 0% { transform: translateY(30px) scale(.3); opacity: 0; } 12% { transform: translateY(0) scale(1.15); opacity: 1; } 20% { transform: scale(1); } 75% { opacity: 1; } 100% { transform: translateY(-90px) scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .emofly { animation: emofade 2.6s linear forwards; } @keyframes emofade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
 .endscore div { display: grid; }
 .endscore b { font: 30px/1 var(--display); color: var(--text); }
 .endscore span { color: var(--muted); font-size: 13px; }
@@ -1716,6 +1740,70 @@ function missedHTML() {
   return `<div class="missed"><span>You could have made</span><div>${words.map(w =>
     `<b>${[...w.toUpperCase()].map(ch => `<i>${ch}</i>`).join("")}</b>`).join("")}</div></div>`;
 }
+// Side-by-side numbers for you and your opponent at the end of a match.
+function oppStats() {
+  if (mode === "bot" && bot) { const B = bot.board; return { name: "Bot", score: B.score, words: B.cleared, longest: B.longest, combo: B.bestChain, sent: B.sentB + B.sentR * COLS }; }
+  const o = findOpp(), p = o?.presence;
+  if (!p || num(p.n, 1e6) !== curN) return { name: o ? oppName(o) : "Opponent", wait: true };
+  const lg = typeof p.longest === "string" && /^[a-z]{0,12}$/.test(p.longest) ? p.longest : "";
+  return { name: oppName(o), score: num(p.score, 1e7), words: num(p.words, 1e5), longest: lg, combo: Math.max(1, num(p.best, 99)), sent: num(p.sentB, 1e5) + num(p.sentR, 1e5) * COLS };
+}
+function vsStatsHTML() {
+  const o = oppStats(), m = { score: me.score, words: me.cleared, longest: me.longest, combo: me.bestChain, sent: me.sentB + me.sentR * COLS };
+  const rows = [["Score", "score", v => v.toLocaleString()], ["Words", "words", v => v], ["Longest", "longest", v => v ? esc(v.toUpperCase()) : "–", v => v.length],
+    ["Combo", "combo", v => "×" + v], ["Junk sent", "sent", v => v]];
+  const cell = (side, other, k, show, size) => {
+    if (o.wait) return side === m ? `<td>${show(side[k])}</td>` : `<td class="wait">…</td>`;
+    const a = size ? size(side[k]) : side[k], b = size ? size(other[k]) : other[k];
+    return `<td class="${a > b ? "best" : ""}">${show(side[k])}</td>`;
+  };
+  return `<table class="vsstats" id="vsStats"><tr><th></th><th class="mine">You</th><th>${esc(o.name)}</th></tr>${rows.map(([label, k, show, size]) =>
+    `<tr><td>${label}</td>${cell(m, o, k, show, size)}${cell(o, m, k, show, size)}</tr>`).join("")}</table>`;
+}
+function refreshVsStats() { const t = $("vsStats"); if (t) t.outerHTML = vsStatsHTML(); }
+
+// Emoji reactions after a match: a fixed set, so nobody can send text.
+const EMOJI = ["GG", "👏", "😂", "😮", "😭", "😤", "🔥", "😎"];
+let emoSeq = 0, emoSent = 0, emoLastAt = 0, emoSeen = null;
+function emojiBarHTML() {
+  if (!versus()) return "";
+  return `<div class="emobar" role="group" aria-label="Send a reaction">${EMOJI.map((e, i) =>
+    `<button type="button" data-act="emo" data-i="${i}" class="${e === "GG" ? "gg" : ""}" aria-label="Send ${e}">${e}</button>`).join("")}</div><p class="emohint" id="emoHint">Send a reaction</p>`;
+}
+function emoFly(i, them) {
+  const e = EMOJI[i]; if (!e) return;
+  const el = document.createElement("div");
+  el.className = "emofly" + (them ? " them" : "");
+  el.innerHTML = `<b class="${e === "GG" ? "gg" : ""}">${e}</b><span>${them ? esc(mode === "bot" ? `Bot (${bot?.level || ""})` : oppName(findOpp())) : "You"}</span>`;
+  el.style.left = (them ? 68 : 12) + Math.random() * 14 + "%";
+  el.style.top = 14 + Math.random() * 12 + "%";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+  if (them) { const hint = $("emoHint"); if (hint) hint.textContent = `${mode === "bot" ? "Bot" : oppName(findOpp())} sent ${e}`; sfx.note?.(them ? 7 : 4); buzz(15); }
+}
+function sendEmoji(i) {
+  const now = performance.now();
+  if (!EMOJI[i] || now - emoLastAt < 700 || emoSent >= 20) return;
+  emoLastAt = now; emoSent++;
+  emoFly(i, false);
+  if (mode === "online") { emoSeq++; emoLast = i; publish(true); }
+  else if (mode === "bot" && Math.random() < .6) botEmoji(i);
+  if (emoSent >= 20) document.querySelectorAll(".emobar button").forEach(b => b.disabled = true);
+}
+let emoLast = 0;
+// The bot answers back now and then.
+function botEmoji(got) {
+  const won = !bot?.board.lost;
+  const pool = got === 0 ? ["GG"] : won ? ["😎", "😂", "GG", "🔥"] : ["😭", "😤", "👏", "GG"];
+  const i = EMOJI.indexOf(pool[Math.floor(Math.random() * pool.length)]);
+  setTimeout(() => { if (phase === "over" && mode === "bot") emoFly(i, true); }, 900 + Math.random() * 900);
+}
+// Online: show a reaction the first time we see a new one from the opponent.
+function checkOppEmoji(p) {
+  const s = num(p?.emo?.[0], 1e6), i = num(p?.emo?.[1], EMOJI.length - 1);
+  if (emoSeen === null || s < emoSeen) { emoSeen = s; return; }
+  if (s > emoSeen) { emoSeen = s; if (phase === "over" || phase === "lobby") emoFly(i, true); }
+}
 function showEnd(title, line, official) {
   let buttons;
   if (mode === "daily") buttons = `<button class="btn" data-act="share">Share score</button><button class="btn alt" data-act="daily">Practice this board</button><button class="btn alt" data-act="menu">Menu</button>`;
@@ -1725,16 +1813,17 @@ function showEnd(title, line, official) {
   const cls = title === "You win" ? "win" : title === "You lose" ? "lose" : "";
   if (!me.recorded) { me.recorded = true; me.bests = recordGame(title); if (me.bests.length && title !== "You win") setTimeout(() => confetti(60), 250); }
   const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  if (versus() && !me.emoReset) { me.emoReset = true; emoSent = 0; if (mode === "bot") setTimeout(() => botEmoji(-1), 1500); }
   const stats = stat("Longest", me.longest ? esc(me.longest.toUpperCase()) : "–")
     + stat("Best combo", "×" + me.bestChain)
     + (versus() ? stat("Junk sent", me.sentB + me.sentR * COLS) + stat("Junk taken", me.junkIn) : "");
   overlay(`<h2 class="${cls}">${esc(title)}</h2><p>${line}</p>
-    <div class="endscore"><div><b>${me.score}</b><span>score</span></div><div><b>${me.cleared}</b><span>word${me.cleared === 1 ? "" : "s"}</span></div><div><b>${clock()}</b><span>time</span></div></div>
-    <div class="endstats">${stats}</div>
+    ${versus() ? vsStatsHTML() : `<div class="endscore"><div><b>${me.score}</b><span>score</span></div><div><b>${me.cleared}</b><span>word${me.cleared === 1 ? "" : "s"}</span></div><div><b>${clock()}</b><span>time</span></div></div>
+    <div class="endstats">${stats}</div>`}
     ${(me.bests || []).map(b => `<span class="newbest">★ New best: ${esc(b)}</span>`).join("")}
     ${mode === "daily" ? dailyResHTML(official) : ""}
-    ${missedHTML()}
-    <div class="menu">${buttons}</div>${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`);
+    ${versus() ? emojiBarHTML() : missedHTML()}
+    <div class="menu">${buttons}</div>${versus() ? missedHTML() : ""}${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`);
 }
 
 $("overlay").addEventListener("click", e => {
@@ -1747,6 +1836,7 @@ $("overlay").addEventListener("click", e => {
   else if (act === "solo") startSolo();
   else if (act === "daily") startDaily();
   else if (act === "share") shareDaily(btn);
+  else if (act === "emo") sendEmoji(+btn.dataset.i);
   else if (act === "bot") startBot(btn.dataset.lvl);
   else if (act === "menu") toMenu();
   else if (act === "create") createMatch();
@@ -2803,7 +2893,9 @@ function onRoom() {
       : num(p.chain, 99) > 1 ? `Combo ×${num(p.chain, 99)}!` : "",
   } : { name: "Waiting…", score: 0, words: 0, note: "Waiting for your friend to join." });
 
-  if (!opp) { if (phase === "lobby") showLobby(); return; }
+  if (!opp) { emoSeen = null; if (phase === "lobby") showLobby(); return; }
+  checkOppEmoji(p);
+  if (phase === "over") refreshVsStats();
   if (phase === "lobby") showLobby();
 
   if (role === "host" && num(p.ready, 1e6) === readyN && readyN > goSent && phase !== "countdown" && phase !== "playing") {
@@ -2838,6 +2930,7 @@ function publish(now) {
       grid: me.gridString(), score: me.score, words: me.cleared, sentB: me.sentB, sentR: me.sentR, hp: hpOf(me),
       inc: me.incomingB + me.incomingR * COLS, lost: me.lost, relaxed,
       chain: performance.now() < me.chainUntil ? me.chain : 1,
+      longest: me.longest, best: me.bestChain, emo: [emoSeq, emoLast],
     }).catch(() => {});
   }, now ? 0 : 80);
 }
