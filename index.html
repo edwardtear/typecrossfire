@@ -361,6 +361,26 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 .panel p b { color: var(--text); }
 .panel .big { font: 120px/1 var(--display); color: var(--hi); text-shadow: 0 6px 0 var(--ink); }
 .panel .code { font: 46px/1 var(--display); letter-spacing: .12em; color: var(--hi); margin: 12px 0; }
+.lobby .code { margin: 6px 0 10px; }
+.invite { display: flex; gap: 8px; }
+.invite .btn { flex: 1; min-height: 44px; font-size: 15px; }
+.invnote { min-height: 18px; margin: 6px 0 0; font-size: 13px; color: #6ff3ff; font-weight: 700; }
+.plist { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 6px; }
+.plist li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.2); }
+.plist .av { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 16px/1 var(--display); flex: none; box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.plist li.empty .av { background: transparent; box-shadow: inset 0 0 0 2px var(--line); color: var(--muted); }
+.plist .nm { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .nm small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.plist .st { margin-left: auto; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.1); color: var(--muted); white-space: nowrap; }
+.plist .st.on { background: #2fd47a; color: #062b16; }
+.plist li.empty .nm { color: var(--muted); font-weight: 400; font-style: italic; }
+.btn.readybtn { min-height: 54px; font: 20px/1 var(--display); }
+.btn.readybtn.is { background: #2fd47a; color: #062b16; box-shadow: 0 4px 0 #13894a; }
+.lobbymsg { text-align: center; font-weight: 700; margin: 4px 0 0; min-height: 20px; }
+.rmstatus { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.2); font-size: 14px; font-weight: 700; text-align: center; }
+.rmstatus.want { background: #2fd47a; color: #062b16; animation: pulse .7s ease-in-out infinite alternate; }
+.rmstatus.gone { background: rgba(255,90,78,.25); color: #ffd0cc; }
+.btn.accept { animation: pulse .7s ease-in-out infinite alternate; }
 .endscore { display: flex; gap: 22px; margin: 14px 0 4px; }
 .vsstats { width: 100%; border-collapse: collapse; margin: 12px 0 2px; font-size: 14px; table-layout: fixed; }
 .vsstats th { font: 13px/1.2 var(--display); color: var(--muted); text-align: right; padding: 0 0 6px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1809,7 +1829,7 @@ function showEnd(title, line, official) {
   if (mode === "daily") buttons = `<button class="btn" data-act="share">Share score</button><button class="btn alt" data-act="daily">Practice this board</button><button class="btn alt" data-act="menu">Menu</button>`;
   else if (mode === "solo") buttons = `<button class="btn" data-act="solo">Play again</button><button class="btn alt" data-act="menu">Menu</button>`;
   else if (mode === "bot") buttons = `<button class="btn" data-act="bot" data-lvl="${bot.level}">Play again</button><button class="btn alt" data-act="menu">Menu</button>`;
-  else buttons = `<button class="btn" data-act="rematch" id="rematchBtn" ${readyN > curN ? "disabled" : ""}>${readyN > curN ? "Waiting for opponent…" : "Rematch"}</button><button class="btn alt" data-act="leave">Leave match</button>`;
+  else buttons = `${rematchBtnHTML()}<button class="btn alt" data-act="leave">Leave match</button>`;
   const cls = title === "You win" ? "win" : title === "You lose" ? "lose" : "";
   if (!me.recorded) { me.recorded = true; me.bests = recordGame(title); if (me.bests.length && title !== "You win") setTimeout(() => confetti(60), 250); }
   const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
@@ -1823,6 +1843,7 @@ function showEnd(title, line, official) {
     ${(me.bests || []).map(b => `<span class="newbest">★ New best: ${esc(b)}</span>`).join("")}
     ${mode === "daily" ? dailyResHTML(official) : ""}
     ${versus() ? emojiBarHTML() : missedHTML()}
+    ${mode === "online" ? rematchStatusHTML() : ""}
     <div class="menu">${buttons}</div>${versus() ? missedHTML() : ""}${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`);
 }
 
@@ -1837,6 +1858,9 @@ $("overlay").addEventListener("click", e => {
   else if (act === "daily") startDaily();
   else if (act === "share") shareDaily(btn);
   else if (act === "emo") sendEmoji(+btn.dataset.i);
+  else if (act === "ready") toggleReady();
+  else if (act === "invite") shareInvite(false);
+  else if (act === "copycode") shareInvite(true);
   else if (act === "bot") startBot(btn.dataset.lvl);
   else if (act === "menu") toMenu();
   else if (act === "create") createMatch();
@@ -2799,6 +2823,7 @@ async function initNet() {
     net = localNet(); netState = "local";
   } else netState = "none";
   updateNetStatus();
+  joinFromLink();
 }
 function updateNetStatus() {
   const el = $("netStatus");
@@ -2809,18 +2834,92 @@ function updateNetStatus() {
     : netState === "online" ? "Send your friend the code. Each of you plays on your own device."
     : "Online play isn't available in this view. Open the page signed in to claude.ai.";
 }
+// Invite links (web version): …/#join=ABCD joins that match as soon as the page is ready.
+function joinFromLink() {
+  const m = location.hash.match(/join=([A-Za-z0-9]{4})\b/);
+  if (!m || !net) return;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  if (mode === "online" && code === m[1].toUpperCase()) return;
+  if (phase === "playing" || phase === "countdown") return;
+  joinMatch(m[1]);
+}
+window.addEventListener("hashchange", joinFromLink);
 
 function makeCode() {
   const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return Array.from({ length: 4 }, () => A[lrnd(A.length)]).join("");
 }
+// Lobby: both players see who's in, and the match starts when both tap Ready.
+let inviteNote = "", lastOppName = "";
+const iAmReady = () => readyN > curN;
+const oppReady = p => num(p?.ready, 1e6) > curN;
+function inviteURL() { return window.TC_WEB ? `${location.origin}${location.pathname}#join=${code}` : ""; }
 function showLobby() {
-  const opp = findOpp();
+  const opp = findOpp(), p = opp?.presence, mine = iAmReady(), theirs = !!opp && oppReady(p);
+  const pl = (name, tag, st, on, empty) => `<li class="${empty ? "empty" : ""}"><span class="av">${empty ? "?" : esc((name[0] || "?").toUpperCase())}</span><span class="nm">${esc(name)}${tag ? `<small>${tag}</small>` : ""}</span>${st ? `<span class="st${on ? " on" : ""}">${st}</span>` : ""}</li>`;
+  const msg = !opp ? (role === "host" ? "Send the invite to a friend." : "Waiting for the player who made this code…")
+    : mine && theirs ? "Both ready. Starting…"
+    : mine ? `Waiting for ${esc(oppName(opp))} to tap Ready…`
+    : theirs ? `${esc(oppName(opp))} is ready. Tap Ready to start!` : "Tap Ready when you're set.";
+  const hostPace = role === "host" ? pace : String(p?.go?.pace || p?.pace || "");
   overlay(`
-    <h2>${role === "host" ? "Match created" : "Joining match"}</h2>
-    <div class="code">${esc(code)}</div>
-    <p>${opp ? `Found <b>${esc(oppName(opp))}</b>. Starting…` : role === "host" ? "Send this code to your friend.<br>Waiting for them to join…" : "Waiting for the player who made this code…"}</p>
-    <div class="menu"><button class="btn alt" data-act="leave">Leave</button></div>`);
+    <h2>${role === "host" ? "Your match" : "Match"}</h2>
+    <div class="code" aria-label="Match code">${esc(code)}</div>
+    <div class="invite"><button class="btn alt" data-act="invite">${window.TC_WEB ? "Share invite" : "Share code"}</button><button class="btn alt" data-act="copycode">Copy ${window.TC_WEB ? "link" : "code"}</button></div>
+    <p class="invnote" id="invNote" role="status">${esc(inviteNote)}</p>
+    <ul class="plist">
+      ${pl(myName || "You", "you", mine ? "Ready ✓" : "Not ready", mine)}
+      ${opp ? pl(oppName(opp), "", theirs ? "Ready ✓" : "Not ready", theirs) : pl("Waiting for a friend to join…", "", "", false, true)}
+    </ul>
+    <div class="menu">
+      <button class="btn readybtn${mine ? " is" : ""}${!mine && theirs ? " accept" : ""}" data-act="ready" aria-pressed="${mine}">${mine ? "Ready ✓" : "I'm ready"}</button>
+      <p class="lobbymsg">${msg}</p>
+      ${PACES[hostPace] ? `<p class="hint">Junk speed: ${cap(hostPace)}${role === "host" ? " (from your Settings)" : " (host's setting)"}</p>` : ""}
+      <button class="btn alt" data-act="leave">Leave</button>
+    </div>`, "lobby");
+}
+function toggleReady() {
+  if (mode !== "online" || (phase !== "lobby" && phase !== "over")) return;
+  if (phase === "over" && !findOpp()) return;
+  readyN = iAmReady() ? curN : curN + 1;
+  if (phase === "lobby") showLobby(); else refreshRematch();
+  publish(true);
+  onRoom();
+}
+async function shareInvite(copyOnly) {
+  const url = inviteURL();
+  const text = url ? `Play Type Crossfire with me! Tap to join my match: ${url}` : `Play Type Crossfire with me! Match code: ${code}`;
+  if (!copyOnly) {
+    try { if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share(url ? { text: "Play Type Crossfire with me!", url } : { text }); return; } }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  const val = copyOnly ? (url || code) : text;
+  let ok = false;
+  try { await navigator.clipboard.writeText(val); ok = true; } catch {}
+  if (!ok) { const ta = document.createElement("textarea"); ta.value = val; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch {} ta.remove(); }
+  inviteNote = ok ? (url ? "Link copied. Send it to your friend!" : "Code copied. Send it to your friend!") : `Couldn't copy here. Your code is ${code}.`;
+  const n = $("invNote"); if (n) n.textContent = inviteNote;
+}
+// Rematch: show both sides where things stand.
+function rematchBtnHTML() {
+  const opp = findOpp(), theirs = !!opp && oppReady(opp.presence), mine = iAmReady();
+  if (!opp && oppPeerGone()) return `<button class="btn" data-act="create" id="rematchBtn">New match</button>`;
+  return `<button class="btn${!mine && theirs ? " accept" : ""}" data-act="rematch" id="rematchBtn">${mine ? "Cancel rematch" : theirs ? "Accept rematch" : "Rematch"}</button>`;
+}
+const oppPeerGone = () => mode === "online" && phase === "over" && !!lastOppName && !findOpp();
+function rematchStatusHTML() {
+  const opp = findOpp(), mine = iAmReady();
+  if (!opp) return `<p class="rmstatus gone" id="rmStatus">${lastOppName ? `${esc(lastOppName)} left the match.` : "Your opponent left."}</p>`;
+  const nm = esc(oppName(opp)), theirs = oppReady(opp.presence);
+  if (mine && theirs) return `<p class="rmstatus want" id="rmStatus">Rematch! Starting…</p>`;
+  if (theirs) return `<p class="rmstatus want" id="rmStatus">${nm} wants a rematch!</p>`;
+  if (mine) return `<p class="rmstatus" id="rmStatus">Rematch asked. Waiting for ${nm}…</p>`;
+  return `<p class="rmstatus" id="rmStatus">Tap Rematch to play ${nm} again.</p>`;
+}
+function refreshRematch() {
+  const s = $("rmStatus"), b = $("rematchBtn");
+  if (s) s.outerHTML = rematchStatusHTML();
+  if (b) b.outerHTML = rematchBtnHTML();
 }
 async function enterRoom(asRole, c) {
   if (!net) return;
@@ -2828,7 +2927,7 @@ async function enterRoom(asRole, c) {
   if (c.length !== 4) { const ci = $("codeIn"); if (ci) { ci.focus(); ci.placeholder = "4 letters"; } return; }
   if (room) await leaveMatch(true);
   role = asRole; code = c; mode = "online"; phase = "lobby"; bot = null;
-  curN = 0; readyN = 1; goObj = null; goSent = 0; oppPeer = null;
+  curN = 0; readyN = 0; goObj = null; goSent = 0; oppPeer = null; lastOppName = ""; inviteNote = "";
   clearView();
   me = new Board(null, relaxed);
   me.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -2856,10 +2955,7 @@ async function leaveMatch(quiet) {
 }
 function rematch() {
   if (mode !== "online" || phase !== "over") return;
-  readyN = curN + 1;
-  showEnd(me.lost ? "You lose" : "You win", "Rematch asked. Waiting for your opponent…");
-  publish(true);
-  onRoom();
+  toggleReady();
 }
 function findOpp() {
   if (!room) return null;
@@ -2893,9 +2989,11 @@ function onRoom() {
       : num(p.chain, 99) > 1 ? `Combo ×${num(p.chain, 99)}!` : "",
   } : { name: "Waiting…", score: 0, words: 0, note: "Waiting for your friend to join." });
 
-  if (!opp) { emoSeen = null; if (phase === "lobby") showLobby(); return; }
+  if (!opp) { emoSeen = null; if (phase === "lobby") showLobby(); if (phase === "over") refreshRematch(); return; }
+  if (lastOppName && lastOppName !== oppName(opp) && phase === "lobby") inviteNote = "";
+  lastOppName = oppName(opp);
   checkOppEmoji(p);
-  if (phase === "over") refreshVsStats();
+  if (phase === "over") { refreshVsStats(); refreshRematch(); }
   if (phase === "lobby") showLobby();
 
   if (role === "host" && num(p.ready, 1e6) === readyN && readyN > goSent && phase !== "countdown" && phase !== "playing") {
@@ -2903,7 +3001,8 @@ function onRoom() {
     goObj = { seed: (Math.random() * 2 ** 32) >>> 0, n: readyN, pace };
     beginMatch(goObj);
   }
-  if (role === "guest" && p.go && num(p.go.n, 1e6) === readyN && readyN > curN) {
+  if (role === "guest" && p.go && num(p.go.n, 1e6) === curN + 1 && (phase === "lobby" || phase === "over")) {
+    readyN = curN + 1;
     beginMatch({ seed: num(p.go.seed, 2 ** 32), n: readyN, pace: String(p.go.pace || "") });
   }
   if ((phase === "playing" || phase === "countdown") && num(p.n, 1e6) === curN) {
@@ -2926,7 +3025,7 @@ function publish(now) {
     if (!room) return;
     room.presence({
       app: "tc", role, name: myName, ready: readyN, n: curN, phase,
-      go: role === "host" ? goObj : null,
+      go: role === "host" ? goObj : null, pace: role === "host" ? pace : undefined,
       grid: me.gridString(), score: me.score, words: me.cleared, sentB: me.sentB, sentR: me.sentR, hp: hpOf(me),
       inc: me.incomingB + me.incomingR * COLS, lost: me.lost, relaxed,
       chain: performance.now() < me.chainUntil ? me.chain : 1,
