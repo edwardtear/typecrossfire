@@ -113,6 +113,23 @@ button, input { font: inherit; }
 .tile.glow { background: #d4fbff; color: #003a4a; box-shadow: inset 0 -3px 0 #7fdce9, 0 0 0 3px var(--chain), 0 0 16px 3px #6ff3ffaa; z-index: 1; animation: glowpulse .9s ease-in-out infinite alternate; }
 .tile.glow::after { content: "✦"; position: absolute; top: 1px; right: 3px; font: 800 calc(var(--cell) * .26)/1 var(--sans); color: #0596b3; }
 .tile.glow.ending { animation: glowblink .32s steps(2, jump-none) infinite; }
+.tile[data-item]::before { position: absolute; left: 1px; top: 0; font: calc(var(--cell) * .32)/1.1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.tile[data-item="shield"] { background: #cfe0ff !important; color: #0b2a7a; box-shadow: inset 0 -3px 0 #7ea5f5, 0 0 0 3px #4d8bff, 0 0 14px 2px #4d8bffaa !important; z-index: 1; }
+.tile[data-item="shield"]::before { content: "🛡"; }
+.tile[data-item="gold"] { background: linear-gradient(150deg, #fff4b0, #ffd23f) !important; color: #5a3c00; box-shadow: inset 0 -3px 0 #d9a400, 0 0 0 3px #ffb800, 0 0 14px 2px #ffd23faa !important; z-index: 1; }
+.tile[data-item="gold"]::before { content: "⭐"; }
+.tile[data-item="bomb"] { background: #ffd2cc !important; color: #6b0d05; box-shadow: inset 0 -3px 0 #f08a7c, 0 0 0 3px #ff5a4e, 0 0 16px 3px #ff5a4ecc !important; z-index: 1; animation: bombtick 1s ease-in-out infinite !important; }
+.tile[data-item="bomb"]::before { content: "💣"; }
+@keyframes bombtick { 50% { scale: 1.07; } }
+.tile.glow[data-item="shield"], .tile.glow[data-item="gold"] { animation: none; }
+.tile[data-item].hl { outline: 3px solid var(--hi); outline-offset: -2px; }
+.tile[data-item].hl.valid { outline-color: #fff; }
+.tile.newitem { animation: newitem .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes newitem { 0% { scale: .2; } 60% { scale: 1.3; } 100% { scale: 1; } }
+.hp.shielded .hpn b::after { content: " 🛡"; }
+.hp.shielded .track { box-shadow: 0 0 0 2px #4d8bff, 0 0 12px 2px #4d8bffaa; }
+.burst.item { font-size: clamp(26px, 8vw, 44px); color: #fff; -webkit-text-stroke: 2px var(--ink); }
+@media (prefers-reduced-motion: reduce) { .tile[data-item="bomb"], .tile.newitem { animation: none !important; } }
 @keyframes glowpulse { from { box-shadow: inset 0 -3px 0 #7fdce9, 0 0 0 3px var(--chain), 0 0 8px 1px #6ff3ff88; } to { box-shadow: inset 0 -3px 0 #7fdce9, 0 0 0 3px var(--chain), 0 0 20px 5px #6ff3ffcc; } }
 @keyframes glowblink { from { background: #d4fbff; box-shadow: inset 0 -3px 0 #7fdce9, 0 0 0 3px var(--chain), 0 0 14px 3px #6ff3ffaa; } to { background: var(--paper); box-shadow: inset 0 -3px 0 var(--rule), 0 0 0 2px #6ff3ff66; } }
 .tile.glow.hl { background: var(--hi-soft); }
@@ -730,6 +747,10 @@ const LETTER_TOTAL = LETTER_BAG.reduce((s, [, w]) => s + w, 0);
 const attackFor = len => len >= 5 ? 4 : len === 4 ? 2 : 1;
 const CHAIN_CAP = 4;           // chains keep counting, but multiply by 4 at most
 const COMBO_BONUS = [0, 0, 1, 3, 5];   // by combo step (×2 +1, ×3 +3, ×4 and up +5)
+const ITEM_CAP = 3;
+const ITEMS = { shield: { icon: "🛡", name: "Shield", tip: "use it in a word to block an attack" },
+  gold: { icon: "⭐", name: "Gold", tip: "use it in a word for ×2 attack" },
+  bomb: { icon: "💣", name: "Bomb", tip: "use it in a word to blast around it" } };
 const BIG_HIT = 6, WARN_MS = 3000, LAND_GAP_MS = 1200, LAND_BLOCKS = 4;
 const points = len => len * len * 5;
 const CROSS_POINTS = 50;
@@ -782,6 +803,7 @@ class Board {
     this.chain = 1; this.chainUntil = 0;
     this.ghost = []; this.ghostUntil = 0;
     this.longest = ""; this.bestChain = 1; this.junkIn = 0; this.noRepair = false; this.noRefill = false;
+    this.items = false; this.shield = 0; this.lowBomb = false; this.itemsUsed = 0;   // items: vs-bot games only
     this.ensureWords();
   }
   rrnd(n) { return Math.floor(this.rand() * n); }
@@ -835,7 +857,7 @@ class Board {
   }
   // Turn n random letters black. lost: half the board is junk, or no word is left.
   junkify(n) {
-    const free = this.freeTiles(), landed = [];
+    const free = this.freeTiles().filter(([r, c]) => !this.grid[r][c].item), landed = [];
     for (let i = 0; i < n && free.length; i++) {
       const [r, c] = free.splice(Math.floor(this.jrand() * free.length), 1)[0];
       const t = this.grid[r][c];
@@ -843,8 +865,32 @@ class Board {
     }
     this.junkIn += landed.length;
     const nudged = this.ensureWords();
+    // Comeback: the first time you drop to 25% HP or less, a free Bomb appears.
+    let gift = null;
+    if (this.items && !this.lowBomb && JUNK_LIMIT - this.junkCount() <= JUNK_LIMIT * 0.25) {
+      this.lowBomb = true; gift = this.dropItem("bomb", []);
+    }
     if (this.junkCount() >= JUNK_LIMIT || !this.wordsOnBoard(MAX_LEN, DICT, 1).length) this.lost = true;
-    return { landed, nudged, lost: this.lost };
+    return { landed, nudged, lost: this.lost, gift };
+  }
+  // Items (vs bots): Shield, Gold and Bomb squares. Earned by long words and
+  // combos, used by spelling a word through them.
+  itemCount() { let n = 0; for (const row of this.grid) for (const t of row) if (t?.item) n++; return n; }
+  dropItem(kind, prefer) {
+    if (this.itemCount() >= ITEM_CAP) return null;
+    let pool = prefer.filter(t => t && !t.junk && !t.item);
+    if (!pool.length) pool = this.freeTiles().map(([r, c]) => this.grid[r][c]).filter(t => !t.item);
+    if (!pool.length) return null;
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    t.item = kind;
+    return t;
+  }
+  // An attack heading this way: a Shield charge stops all of it.
+  receive(b, r = 0) {
+    if (!b && !r) return 0;
+    if (this.shield > 0) { this.shield--; return -1; }
+    this.incomingB += b; this.incomingR += r;
+    return b + r;
   }
 
   // Word paths: any chain of touching tiles (8 neighbours), each tile used once.
@@ -897,13 +943,30 @@ class Board {
     if (word.length > this.longest.length) this.longest = word;
     this.bestChain = Math.max(this.bestChain, this.chain);
 
+    const used = path.filter(t => t.item).map(t => t.item);
+    // Bomb: the squares around it go too, junk included.
+    const bombed = [];
+    if (used.includes("bomb")) {
+      const inPath = new Set(path), seen = new Set();
+      path.forEach((t, k) => {
+        if (t.item !== "bomb") return;
+        const [r, c] = cells[k];
+        for (const [dr, dc] of NEIGH) {
+          const n = this.grid[r + dr]?.[c + dc];
+          if (n && !inPath.has(n) && !seen.has(n)) { seen.add(n); bombed.push([n, r + dr, c + dc]); }
+        }
+      });
+    }
     const gone = new Set(path), freed = [];
+    for (const [n] of bombed) gone.add(n);
     for (const [r, c] of cells)
       for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const n = this.grid[r + dr]?.[c + dc];
         if (n && n.junk && !gone.has(n)) { n.junk = false; freed.push(n); }
       }
     for (const [r, c] of cells) this.grid[r][c] = null;
+    for (const [, r, c] of bombed) this.grid[r][c] = null;
+    const holes = cells.concat(bombed.map(([, r, c]) => [r, c]));
 
     // gravity, then new letters fill each column from the top. The squares that
     // land in the gap your word left glow for CHAIN_MS: use one to chain.
@@ -915,19 +978,33 @@ class Board {
       const empty = ROWS - col.length;
       for (let r = 0; r < empty; r++) this.grid[r][c] = tile(letterFrom(this.colRand[c]), { from: "top", drop: empty });
     }
-    const fell = cells.map(([r, c]) => this.grid[r][c]).filter(t => t && !t.junk);
+    const fell = holes.map(([r, c]) => this.grid[r][c]).filter(t => t && !t.junk);
     for (const t of fell) t.fellAt = now;
     if (!small) this.chainUntil = now + CHAIN_MS;
     const nudged = this.ensureWords();
 
-    const gained = points(word.length) * mult + (crossing ? CROSS_POINTS : 0);
+    const gained = points(word.length) * mult + (crossing ? CROSS_POINTS : 0) + bombed.length * 10;
     this.score += gained; this.cleared++;
     let b = small ? 0 : attackFor(word.length) + COMBO_BONUS[Math.min(this.chain, CHAIN_CAP)] + (word.length >= 7 ? BIG_HIT : 0);
     let r = 0;
+    if (used.includes("gold")) b *= 2;
+    // Shield: wipes out junk already heading your way, or waits for the next attack.
+    let shieldBlocked = 0;
+    if (used.includes("shield")) {
+      if (this.incomingB || this.incomingR) { shieldBlocked = this.incomingB + this.incomingR; this.incomingB = this.incomingR = 0; this.landAt = 0; }
+      else this.shield = Math.min(2, this.shield + 1);
+    }
+    this.itemsUsed += used.length;
+    // Earn: 6+ letters → Bomb, 5 letters → Shield or Gold, reaching combo ×3 → Shield.
+    let earned = null;
+    if (this.items && !small) {
+      const kind = word.length >= 6 ? "bomb" : word.length === 5 ? (Math.random() < .5 ? "shield" : "gold") : this.chain === 3 ? "shield" : null;
+      if (kind && this.dropItem(kind, fell)) earned = kind;
+    }
     const cr = Math.min(r, this.incomingR), cb = Math.min(b, this.incomingB);
     this.incomingR -= cr; this.incomingB -= cb; r -= cr; b -= cb;
     this.sentB += b; this.sentR += r;
-    return { word, path, gained, chain: this.chain, crossing, sent: { b, r }, blocked: { b: cb, r: cr }, freed, fell, nudged };
+    return { word, path, gained, chain: this.chain, crossing, sent: { b, r }, blocked: { b: cb, r: cr }, freed, fell, nudged, used, bombed: bombed.map(([n]) => n), earned, shieldBlocked };
   }
   gridString() {
     return this.grid.map(row => row.map(t => !t ? "." : t.junk ? t.ch.toUpperCase() : t.ch).join("")).join("");
@@ -1216,6 +1293,7 @@ function render() {
       el.textContent = t.ch.toUpperCase();
       el.style.transform = `translate(${c * step}px, ${r * step}px)`;
       el.classList.toggle("junk", t.junk);
+      if ((el.dataset.item || "") !== (t.item || "")) { if (t.item) el.dataset.item = t.item; else delete el.dataset.item; }
       el.classList.toggle("hl", onPath.has(t));
       el.classList.toggle("valid", !!valid && onPath.has(t));
       el.classList.toggle("first", path[0] === t);
@@ -1500,6 +1578,8 @@ function hpView(now) {
   hpState.me = meHp;
   $("hpMeVal").textContent = meHp;
   drawBar($("hpMe"), meHp, me.incomingB);
+  $("hpMe").classList.toggle("shielded", me.shield > 0);
+  $("hpOpp").classList.toggle("shielded", !!bot && bot.board.shield > 0);
   const left = me.incomingB && me.landAt ? Math.max(0, Math.ceil((me.landAt - now) / 1000)) : 0;
   $("hpMeInc").textContent = me.incomingB ? `−${me.incomingB} in ${left || 0}s` : "";
   const o = versus() && oppHP();
@@ -1731,6 +1811,7 @@ function showRules() {
       <li><b>Attack:</b> 3 letters send 1 junk square, 4 send 2, 5+ send 4, and a 7+ letter word adds 6 more. 2-letter words send none.</li>
       <li><b>Combo:</b> squares that drop into your word's gap glow cyan with a ✦. Use one in your next word within 8 s for ×2, then ×3, then ×4: your score multiplies and your attack gets +1, +3, then +5 extra junk. A word without a glowing square starts again at ×1. 2-letter words don't count either way.</li>
       <li><b>Defend:</b> junk heading your way lands after 3 s; your words cancel it first. Clear a word next to a black square to free it.</li>
+      <li><b>Items (vs bots):</b> a 5-letter word drops a 🛡 <b>Shield</b> or ⭐ <b>Gold</b> square onto your board, a 6+ letter word drops a 💣 <b>Bomb</b>, and reaching combo ×3 drops a Shield. Spell a word through the square to use it. 🛡 blocks the next attack (or wipes out junk already on its way), ⭐ doubles that word's attack, and 💣 blows up every square around it, junk included. Drop to 25% HP and you get one free Bomb. The bot plays by the same rules.</li>
       <li><b>Daily challenge:</b> one new board a day, the same for everyone. Score as much as you can in 3 minutes. Your first run of the day is your score; after that you can practise the board. Play every day to build a 🔥 streak.</li>
       <li><b>HP:</b> you start with ${JUNK_LIMIT}. Every black junk square on your board costs 1 HP, and freeing one gives it back. <b>0 HP and you lose.</b> A little junk also appears on its own over time (set <b>Junk speed</b> in Settings).</li>
     </ul>
@@ -1982,6 +2063,11 @@ function onJunk(res, drip) {
   render();
   flash(res.landed, "junkin");
   flash(res.nudged, "nudged");
+  if (res.gift && !res.lost) {
+    flashItem(me);
+    setTimeout(() => { burst("💣 Comeback Bomb!", "item"); sfx.chain(3); }, 300);
+    say(`💣 Free Bomb: ${ITEMS.bomb.tip}`, "var(--hi)");
+  }
   if (res.lost) lose();
 }
 function dripAll() {
@@ -2010,7 +2096,8 @@ function submit() {
   dailySave(false);
 
   // explode
-  for (const t of path) { tileEls.get(t.id)?.classList.add("pop"); tileEls.delete(t.id); }
+  for (const t of path.concat(res.bombed || [])) { tileEls.get(t.id)?.classList.add("pop"); tileEls.delete(t.id); }
+  if (res.bombed?.length) sparks(res.bombed, "#ff5a4e");
   setTimeout(() => boardEl.querySelectorAll(".tile.pop").forEach(el => el.remove()), 230);
   sparks(path, res.chain > 1 ? "var(--chain)" : "var(--ok)");
   sfx.pop(w.length, res.chain);
@@ -2034,8 +2121,12 @@ function submit() {
       missiles($("well"), $("hpOpp"), n, false, () => { oppHit(n); const c = $("hpOpp"); c.classList.remove("hit"); c.offsetWidth; c.classList.add("hit"); });
       if (n >= 6) { burst(`CRITICAL! −${n}`, "praise p4"); screenGlow("#ffe14d88"); shakeScreen(5); }
     }
-    if (bot) { bot.board.incomingB += res.sent.b; bot.board.incomingR += res.sent.r; }
+    if (bot) {
+      const got = bot.board.receive(res.sent.b, res.sent.r);
+      if (got < 0) setTimeout(() => { burst("🛡 Bot blocked it!", "item"); sfx.bad(); }, 450);
+    }
   }
+  itemFx(res, true);
   say(note, res.chain > 1 ? "var(--chain)" : "var(--ok)");
   const chip = document.createElement("span");
   chip.innerHTML = `${esc(w)}<em>+${res.gained}${res.chain > 1 ? ` ×${res.chain}` : ""}</em>`;
@@ -2044,10 +2135,35 @@ function submit() {
   render();
   flash(res.nudged, "nudged");
   flash(res.freed, "freed");
+  if (res.earned) flashItem(me);
 
   if (mode === "tutorial") tutAfter(res);
 }
 
+// Item feedback for your own words.
+function itemSeen(kind) {
+  let s = {}; try { s = JSON.parse(localStorage.getItem("tc-items")) || {}; } catch {}
+  if (s[kind]) return true;
+  s[kind] = 1; try { localStorage.setItem("tc-items", JSON.stringify(s)); } catch {}
+  return false;
+}
+function itemFx(res, mine) {
+  if (!mine) return;
+  const used = res.used || [];
+  if (used.includes("bomb")) { setTimeout(() => { burst("💣 BOOM!", "item"); shakeScreen(14); screenGlow("#ff5a4e88"); buzz([40, 30, 80]); sfx.land(true); }, 60); }
+  if (used.includes("gold")) setTimeout(() => { burst("⭐ GOLD! ×2 attack", "item"); screenGlow("#ffd23f88"); sfx.chain(4); }, used.includes("bomb") ? 650 : 60);
+  if (used.includes("shield")) setTimeout(() => {
+    burst(res.shieldBlocked ? `🛡 Blocked −${res.shieldBlocked}!` : "🛡 Shield up!", "item"); screenGlow("#4d8bff77"); sfx.free();
+  }, used.length > 1 ? 1200 : 60);
+  if (res.earned) {
+    const it = ITEMS[res.earned];
+    setTimeout(() => { burst(`${it.icon} ${it.name}!`, "item"); sfx.chain(3); }, used.length ? 1300 : 500);
+    if (!itemSeen(res.earned)) setTimeout(() => say(`${it.icon} ${it.name}: ${it.tip}`, "var(--hi)"), 900);
+  }
+}
+function flashItem(B) {
+  for (const row of B.grid) for (const t of row) if (t?.item && !t._shown) { t._shown = true; const el = tileEls.get(t.id); if (el) { el.classList.remove("newitem"); el.offsetWidth; el.classList.add("newitem"); } }
+}
 function lose() {
   phase = "over"; me.lost = true; pausedElapsed = elapsed();
   shakeScreen(12); sfx.lose(); buzz(200); burst(versus() ? "K.O." : "GAME OVER", "ko");
@@ -2074,7 +2190,7 @@ function tick(now) {
     if (left <= 0) { sfx.go(); startPlaying(); burst("GO!", "go"); }
     else if ($("ovBody").dataset.n !== String(left)) {
       const vs = mode === "bot" ? `the ${bot.level} bot` : esc(oppName(findOpp()));
-      overlay(`<p>vs <b>${vs}</b></p><div class="big">${left}</div><p>Same letters for both of you. Get ready.</p>`, "count");
+      overlay(`<p>vs <b>${vs}</b></p><div class="big">${left}</div><p>Same letters for both of you. Get ready.</p>${mode === "bot" ? `<p class="hint">Items on: 🛡 Shield · ⭐ Gold · 💣 Bomb. Earn them with long words.</p>` : ""}`, "count");
       $("ovBody").dataset.n = left;
       sfx.beep(false);
     }
@@ -2584,6 +2700,7 @@ function startBot(level) {
   mode = "bot"; matchPace = pace;
   newBoard(seed);
   bot = { level, cfg: BOT_LEVELS[level], board: new Board(seed), nextAt: 0, typing: null, last: "" };
+  me.items = true; bot.board.items = true;
   startCountdown();
   bot.nextAt = countdownEnd + rand(bot.cfg.think);
   botView();
@@ -2608,7 +2725,8 @@ function botTick(now) {
       for (const t of path) { const [r, c] = pos.get(t); for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (B.grid[r + dr]?.[c + dc]?.junk) near++; }
       // a word through a glowing square keeps the bot's combo going
       const combo = cfg.comboW && now <= B.chainUntil && word.length >= 3 && path.some(t => now - t.fellAt <= CHAIN_MS);
-      return { word, s: word.length * cfg.lenW + near * cfg.highW + (combo ? cfg.comboW : 0) + Math.random() * 2 };
+      const item = path.some(t => t.item) ? (cfg.itemW ?? 3) : 0;
+      return { word, s: word.length * cfg.lenW + near * cfg.highW + (combo ? cfg.comboW : 0) + item + Math.random() * 2 };
     }).sort((a, b) => b.s - a.s);
     const w = scored[lrnd(Math.min(3, scored.length))].word;
     bot.typing = { word: w, shown: 0, nextAt: now + cfg.keyMs };
@@ -2623,8 +2741,11 @@ function botTick(now) {
       if (path) {
         const res = B.clear(t.word, path, now);
         bot.last = t.word + (res.chain > 1 ? ` · combo ×${res.chain}` : "");
-        me.incomingB += res.sent.b; me.incomingR += res.sent.r;
-        if (res.sent.b || res.sent.r) { sfx.send(); render(); incomingFx(res.sent.b + res.sent.r * 4); }
+        const got = me.receive(res.sent.b, res.sent.r);
+        if (got < 0) { burst("🛡 Blocked!", "item"); screenGlow("#4d8bff77"); sfx.free(); buzz(20); render(); }
+        else if (got) { sfx.send(); render(); incomingFx(res.sent.b + res.sent.r * 4); }
+        if (res.used.length) bot.last = t.word + " · " + res.used.map(k => ITEMS[k].icon).join("");
+        if (res.used.includes("bomb")) oppHit(0);
         // after a clear its fallen blocks glow too, so it may chain
         bot.nextAt = now + rand(cfg.think);
       } else bot.nextAt = now + 400;
