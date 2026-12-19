@@ -301,6 +301,22 @@ button, input { font: inherit; }
 .hero i.j { background: var(--junk); color: var(--junk-ink); box-shadow: inset 0 0 0 1px #20284f; font-size: clamp(11px, 3vw, 14px); }
 @keyframes herodrop { from { translate: 0 -40px; opacity: 0; } }
 .tag { margin: 4px 0 0 !important; color: var(--text) !important; font-size: 15px; line-height: 1.35; }
+.profprev { display: grid; justify-items: center; gap: 6px; margin: 6px 0 12px; }
+.bigav { width: 72px; height: 72px; border-radius: 18px; display: grid; place-items: center; background: var(--paper); font: 44px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+.profprev b { font: 20px/1.1 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profname { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.profname input { font: 700 18px var(--sans); padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line); background: rgba(0,0,0,.2); color: var(--text); }
+.profname input:focus { outline: none; border-color: var(--hi); }
+.avgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0 4px; }
+.avgrid button { aspect-ratio: 1; border-radius: 10px; border: 0; background: rgba(255,255,255,.1); font: 24px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; cursor: pointer; padding: 0; }
+.avgrid button[aria-checked="true"] { background: var(--paper); box-shadow: 0 0 0 3px var(--hi); }
+.avgrid button:active { transform: scale(.9); }
+.whoav { font: 16px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.profbtn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 0; background: rgba(0,0,0,.2); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.profbtn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profbtn span:last-child { margin-left: auto; color: var(--hi); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.who .whoav { margin-left: 0; color: inherit; font-weight: 400; }
+.plist .av { font: 19px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
 .who { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
 .who b { color: var(--text); }
 .who span { margin-left: auto; color: var(--hi); font-weight: 700; }
@@ -1192,6 +1208,12 @@ let typed = "", rowTimer = 0, playStart = 0, pausedElapsed = null, countdownEnd 
 let relaxed = false, myName = "";
 try { myName = localStorage.getItem("tc-name") || ""; } catch {}
 if (!myName) myName = "Player " + (100 + lrnd(900));
+// Profile: a name and an animal avatar your friends see. Emoji come from the device's own font.
+const AVATARS = ["🦊", "🐼", "🐯", "🐸", "🐙", "🦉", "🐧", "🐨", "🦄", "🐲", "🐵", "🐰"];
+let myAvatar = lrnd(AVATARS.length);
+try { const a = parseInt(localStorage.getItem("tc-avatar"), 10); if (a >= 0 && a < AVATARS.length) myAvatar = a; } catch {}
+const hasProfile = () => { try { return !!localStorage.getItem("tc-name"); } catch { return true; } };
+const avOf = p => { const a = p?.presence?.av; return Number.isInteger(a) && a >= 0 && a < AVATARS.length ? AVATARS[a] : "🙂"; };
 
 const $ = id => document.getElementById(id);
 const boardEl = $("board");
@@ -1546,11 +1568,11 @@ function renderOpp(o) {
 const hpState = { me: null, opp: null };
 function hpOf(B) { return Math.max(0, JUNK_LIMIT - B.junkCount()); }
 function oppHP() {
-  if (bot) return { hp: hpOf(bot.board), pend: bot.board.incomingB, name: `Bot (${bot.level})` };
+  if (bot) return { hp: hpOf(bot.board), pend: bot.board.incomingB, name: `Bot (${bot.level}) 🤖` };
   if (mode === "online") {
     const o = findOpp(), p = o?.presence;
     if (!p) return { hp: JUNK_LIMIT, pend: 0, name: "Waiting…" };
-    return { hp: num(p.hp ?? JUNK_LIMIT, JUNK_LIMIT), pend: num(p.inc, 999), name: oppName(o) };
+    return { hp: num(p.hp ?? JUNK_LIMIT, JUNK_LIMIT), pend: num(p.inc, 999), name: `${oppName(o)} ${avOf(o)}` };
   }
   return null;
 }
@@ -1573,7 +1595,7 @@ function hpView(now) {
   if (!show) { hpState.me = hpState.opp = null; return; }
   bar.classList.toggle("solo", !versus());
   const meHp = hpOf(me);
-  $("hpMeName").textContent = versus() ? (myName || "You") : "Your HP";
+  $("hpMeName").textContent = versus() ? `${AVATARS[myAvatar]} ${myName || "You"}` : "Your HP";
   if (hpState.me !== null && meHp !== hpState.me) hpChanged($("hpMe"), meHp - hpState.me);
   hpState.me = meHp;
   $("hpMeVal").textContent = meHp;
@@ -1755,13 +1777,46 @@ async function shareDaily(btn) {
   }
   if (note) note.textContent = ok ? "Copied! Paste it to your friends." : "Couldn't copy here. Take a screenshot instead.";
 }
+let profileNext = null, profilePick = 0;
+function showProfile(next) {
+  profileNext = next || null; profilePick = myAvatar;
+  const first = !hasProfile() && next;
+  overlay(`<h2>${first ? "Before you play online" : "Your profile"}</h2>
+    <p>${first ? "Pick a name and an animal. Your friends see them in matches." : "Your friends see this in online matches."}</p>
+    <div class="profprev"><span class="bigav" id="profAv">${AVATARS[myAvatar]}</span><b id="profPrevName">${esc(myName)}</b></div>
+    <label class="profname">Name <input id="profName" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(hasProfile() ? myName : "")}" placeholder="${esc(myName)}"></label>
+    <div class="avgrid" role="radiogroup" aria-label="Avatar">${AVATARS.map((a, i) => `<button type="button" role="radio" data-act="pickav" data-i="${i}" aria-checked="${i === myAvatar}" aria-label="Avatar ${i + 1}">${a}</button>`).join("")}</div>
+    <div class="menu"><button class="btn" data-act="saveprof">${next ? next.label : "Save"}</button><button class="btn alt" data-act="${next ? "menu" : "settings"}">${next ? "Cancel" : "Back"}</button></div>`, "profile");
+  const inp = $("profName");
+  inp.addEventListener("input", () => { $("profPrevName").textContent = inp.value.trim() || myName; });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveProfile(); } });
+}
+function pickAvatar(i) {
+  profilePick = i;
+  $("profAv").textContent = AVATARS[i];
+  document.querySelectorAll(".avgrid button").forEach(b => b.setAttribute("aria-checked", String(+b.dataset.i === i)));
+  const el = $("profAv"); el.classList.remove("boing"); el.offsetWidth; el.classList.add("boing");
+}
+function saveProfile() {
+  const v = ($("profName")?.value || "").trim().replace(/\s+/g, " ").slice(0, 14) || myName;
+  myName = v; myAvatar = profilePick;
+  try { localStorage.setItem("tc-name", v); localStorage.setItem("tc-avatar", String(myAvatar)); } catch {}
+  $("meName").textContent = myName;
+  const next = profileNext; profileNext = null;
+  if (next) next.run(); else showMenu();
+}
+// Going online for the first time: ask for a profile first.
+function needProfile(label, run) {
+  if (hasProfile()) { run(); return; }
+  showProfile({ label, run });
+}
 function showMenu() {
   const s = loadStats(), wins = s.wins.easy + s.wins.normal + s.wins.hard + s.wins.online;
   overlay(`
     <h1 class="sr">Type Crossfire</h1>
     <div class="hero" aria-hidden="true">${HERO}</div>
     ${tutDone() ? `<p class="tag">Find words. Clear them. Bury your rival in junk.</p>` : ""}
-    <button type="button" class="who" data-act="settings">Playing as <b>${esc(myName || "Player")}</b>${s.games ? ` · ${wins} win${wins === 1 ? "" : "s"}` : ""}<span>Edit</span></button>
+    <button type="button" class="who" data-act="profile">Playing as <span class="whoav">${AVATARS[myAvatar]}</span><b>${esc(myName || "Player")}</b>${s.games ? ` · ${wins} win${wins === 1 ? "" : "s"}` : ""}<span>Edit</span></button>
     ${tutDone() ? "" : `<button type="button" class="newhere" data-act="tutorial"><b>New here?</b><em>Try the <i class="opt">1-minute </i>tutorial</em><span>→</span></button>`}
     ${dailyButton()}
     <button type="button" class="btn playbtn" data-act="solo">Play solo<small>Survive the junk as long as you can</small></button>
@@ -1784,7 +1839,7 @@ function showMenu() {
 function showSettings() {
   overlay(`<h2>Settings</h2>
     <div class="menu">
-      <label>Your name <input id="nameIn" maxlength="14" autocomplete="off" value="${esc(myName)}"></label>
+      <button type="button" class="profbtn" data-act="profile"><span class="whoav">${AVATARS[myAvatar]}</span><b>${esc(myName)}</b><span>Edit profile →</span></button>
       <div class="seg" role="group" aria-label="Junk speed"><span>Junk speed</span>${["slow", "normal", "fast"].map(k => `<button type="button" data-act="pace" data-v="${k}" aria-pressed="${pace === k}">${cap(k)}</button>`).join("")}</div>
       <div class="seg kbdset" role="group" aria-label="Keyboard"><span>Keyboard</span>${[["iphone", "Phone"], ["classic", "Compact"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-act="kbd" data-v="${k}" aria-pressed="${(kbdHidden ? "off" : kbdLayout) === k}">${l}</button>`).join("")}</div>
       <div class="seg" role="group" aria-label="Sound"><span>Sound</span><button type="button" data-act="snd" data-v="on" aria-pressed="${!sfx.muted}">On</button><button type="button" data-act="snd" data-v="off" aria-pressed="${sfx.muted}">Off</button></div>
@@ -1843,11 +1898,11 @@ function missedHTML() {
 }
 // Side-by-side numbers for you and your opponent at the end of a match.
 function oppStats() {
-  if (mode === "bot" && bot) { const B = bot.board; return { name: "Bot", score: B.score, words: B.cleared, longest: B.longest, combo: B.bestChain, sent: B.sentB + B.sentR * COLS }; }
+  if (mode === "bot" && bot) { const B = bot.board; return { name: "Bot", av: "🤖", score: B.score, words: B.cleared, longest: B.longest, combo: B.bestChain, sent: B.sentB + B.sentR * COLS }; }
   const o = findOpp(), p = o?.presence;
-  if (!p || num(p.n, 1e6) !== curN) return { name: o ? oppName(o) : "Opponent", wait: true };
+  if (!p || num(p.n, 1e6) !== curN) return { name: o ? oppName(o) : "Opponent", av: o ? avOf(o) : "", wait: true };
   const lg = typeof p.longest === "string" && /^[a-z]{0,12}$/.test(p.longest) ? p.longest : "";
-  return { name: oppName(o), score: num(p.score, 1e7), words: num(p.words, 1e5), longest: lg, combo: Math.max(1, num(p.best, 99)), sent: num(p.sentB, 1e5) + num(p.sentR, 1e5) * COLS };
+  return { name: oppName(o), av: avOf(o), score: num(p.score, 1e7), words: num(p.words, 1e5), longest: lg, combo: Math.max(1, num(p.best, 99)), sent: num(p.sentB, 1e5) + num(p.sentR, 1e5) * COLS };
 }
 function vsStatsHTML() {
   const o = oppStats(), m = { score: me.score, words: me.cleared, longest: me.longest, combo: me.bestChain, sent: me.sentB + me.sentR * COLS };
@@ -1858,7 +1913,7 @@ function vsStatsHTML() {
     const a = size ? size(side[k]) : side[k], b = size ? size(other[k]) : other[k];
     return `<td class="${a > b ? "best" : ""}">${show(side[k])}</td>`;
   };
-  return `<table class="vsstats" id="vsStats"><tr><th></th><th class="mine">You</th><th>${esc(o.name)}</th></tr>${rows.map(([label, k, show, size]) =>
+  return `<table class="vsstats" id="vsStats"><tr><th></th><th class="mine">${AVATARS[myAvatar]} You</th><th>${o.av || ""} ${esc(o.name)}</th></tr>${rows.map(([label, k, show, size]) =>
     `<tr><td>${label}</td>${cell(m, o, k, show, size)}${cell(o, m, k, show, size)}</tr>`).join("")}</table>`;
 }
 function refreshVsStats() { const t = $("vsStats"); if (t) t.outerHTML = vsStatsHTML(); }
@@ -1875,7 +1930,7 @@ function emoFly(i, them) {
   const e = EMOJI[i]; if (!e) return;
   const el = document.createElement("div");
   el.className = "emofly" + (them ? " them" : "");
-  el.innerHTML = `<b class="${e === "GG" ? "gg" : ""}">${e}</b><span>${them ? esc(mode === "bot" ? `Bot (${bot?.level || ""})` : oppName(findOpp())) : "You"}</span>`;
+  el.innerHTML = `<b class="${e === "GG" ? "gg" : ""}">${e}</b><span>${them ? (mode === "bot" ? "🤖 Bot" : `${avOf(findOpp())} ${esc(oppName(findOpp()))}`) : `${AVATARS[myAvatar]} You`}</span>`;
   el.style.left = (them ? 68 : 12) + Math.random() * 14 + "%";
   el.style.top = 14 + Math.random() * 12 + "%";
   document.body.appendChild(el);
@@ -1940,6 +1995,9 @@ $("overlay").addEventListener("click", e => {
   else if (act === "share") shareDaily(btn);
   else if (act === "emo") sendEmoji(+btn.dataset.i);
   else if (act === "ready") toggleReady();
+  else if (act === "profile") showProfile();
+  else if (act === "pickav") pickAvatar(+btn.dataset.i);
+  else if (act === "saveprof") saveProfile();
   else if (act === "invite") shareInvite(false);
   else if (act === "copycode") shareInvite(true);
   else if (act === "bot") startBot(btn.dataset.lvl);
@@ -2977,7 +3035,7 @@ const oppReady = p => num(p?.ready, 1e6) > curN;
 function inviteURL() { return window.TC_WEB ? `${location.origin}${location.pathname}#join=${code}` : ""; }
 function showLobby() {
   const opp = findOpp(), p = opp?.presence, mine = iAmReady(), theirs = !!opp && oppReady(p);
-  const pl = (name, tag, st, on, empty) => `<li class="${empty ? "empty" : ""}"><span class="av">${empty ? "?" : esc((name[0] || "?").toUpperCase())}</span><span class="nm">${esc(name)}${tag ? `<small>${tag}</small>` : ""}</span>${st ? `<span class="st${on ? " on" : ""}">${st}</span>` : ""}</li>`;
+  const pl = (name, tag, st, on, empty, av) => `<li class="${empty ? "empty" : ""}"><span class="av">${empty ? "?" : av}</span><span class="nm">${esc(name)}${tag ? `<small>${tag}</small>` : ""}</span>${st ? `<span class="st${on ? " on" : ""}">${st}</span>` : ""}</li>`;
   const msg = !opp ? (role === "host" ? "Send the invite to a friend." : "Waiting for the player who made this code…")
     : mine && theirs ? "Both ready. Starting…"
     : mine ? `Waiting for ${esc(oppName(opp))} to tap Ready…`
@@ -2989,8 +3047,8 @@ function showLobby() {
     <div class="invite"><button class="btn alt" data-act="invite">${window.TC_WEB ? "Share invite" : "Share code"}</button><button class="btn alt" data-act="copycode">Copy ${window.TC_WEB ? "link" : "code"}</button></div>
     <p class="invnote" id="invNote" role="status">${esc(inviteNote)}</p>
     <ul class="plist">
-      ${pl(myName || "You", "you", mine ? "Ready ✓" : "Not ready", mine)}
-      ${opp ? pl(oppName(opp), "", theirs ? "Ready ✓" : "Not ready", theirs) : pl("Waiting for a friend to join…", "", "", false, true)}
+      ${pl(myName || "You", "you", mine ? "Ready ✓" : "Not ready", mine, false, AVATARS[myAvatar])}
+      ${opp ? pl(oppName(opp), "", theirs ? "Ready ✓" : "Not ready", theirs, false, avOf(opp)) : pl("Waiting for a friend to join…", "", "", false, true)}
     </ul>
     <div class="menu">
       <button class="btn readybtn${mine ? " is" : ""}${!mine && theirs ? " accept" : ""}" data-act="ready" aria-pressed="${mine}">${mine ? "Ready ✓" : "I'm ready"}</button>
@@ -3065,8 +3123,8 @@ async function enterRoom(asRole, c) {
   render();
   onRoom();
 }
-const createMatch = () => enterRoom("host", makeCode());
-const joinMatch = c => enterRoom("guest", c);
+const createMatch = () => needProfile("Create match", () => enterRoom("host", makeCode()));
+const joinMatch = c => needProfile(`Join match ${String(c).toUpperCase().slice(0, 4)}`, () => enterRoom("guest", c));
 
 async function leaveMatch(quiet) {
   const r = room;
@@ -3145,7 +3203,7 @@ function publish(now) {
     pubTimer = null;
     if (!room) return;
     room.presence({
-      app: "tc", role, name: myName, ready: readyN, n: curN, phase,
+      app: "tc", role, name: myName, av: myAvatar, ready: readyN, n: curN, phase,
       go: role === "host" ? goObj : null, pace: role === "host" ? pace : undefined,
       grid: me.gridString(), score: me.score, words: me.cleared, sentB: me.sentB, sentR: me.sentR, hp: hpOf(me),
       inc: me.incomingB + me.incomingR * COLS, lost: me.lost, relaxed,
