@@ -350,6 +350,26 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 .newhere span { margin-left: auto; color: var(--hi); font-weight: 800; }
 .btn.playbtn { min-height: 62px; display: grid; place-items: center; gap: 3px; font: 22px/1 var(--display); padding: 10px 16px 12px; }
 .btn.playbtn small { font: 600 13px/1.2 var(--sans); color: #4a3d00; }
+.btn.battlebtn { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 16px; background: #ff5a4e; color: #fff; box-shadow: 0 4px 0 #b3271d; text-align: left; }
+.btn.battlebtn:active { box-shadow: 0 2px 0 #b3271d; }
+.battlebtn .bi { font-size: 26px; line-height: 1; }
+.battlebtn .bt { display: grid; gap: 2px; }
+.battlebtn b { font: 22px/1 var(--display); }
+.battlebtn small { font: 600 13px/1.2 var(--sans); color: #ffe2df; }
+.battlebtn .bgo { margin-left: auto; font-weight: 800; font-size: 20px; }
+.panel.battle .mcard + .mcard { margin-top: 10px; }
+.lvls .btn { display: grid; gap: 3px; place-items: center; }
+.lvls .btn small { font: 500 11px/1.15 var(--sans); color: var(--muted); }
+.btn.bignew { display: grid; gap: 3px; place-items: center; min-height: 54px; }
+.btn.bignew small { font: 600 12px/1.2 var(--sans); color: #4a3d00; }
+.joinrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.joinrow input { min-height: 44px; text-transform: uppercase; text-align: center; letter-spacing: .06em; font-weight: 700; padding: 8px; }
+.joinrow input::placeholder { letter-spacing: 0; text-transform: none; font-weight: 500; }
+.joinrow .btn { background: var(--well); min-height: 44px; padding: 8px 18px; }
+.wlist { list-style: none; padding: 0; margin: 10px 0 16px; display: grid; gap: 10px; }
+.wlist li { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; }
+.wlist span { width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--paper); display: grid; place-items: center; font: 22px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+@media (max-height: 620px), (max-width: 360px) { .btn.battlebtn { min-height: 50px; } .battlebtn small { display: none; } }
 .mcard { background: var(--panel); border-radius: 14px; padding: 10px 10px 10px 12px; display: grid; gap: 8px; box-shadow: inset 0 0 0 1px #2a43d6; }
 .mcard h3 { margin: 0; font: 15px/1.2 var(--display); display: flex; align-items: baseline; gap: 8px; }
 .mcard .netstatus { font: 500 12px/1.3 var(--sans); color: var(--muted); }
@@ -1810,6 +1830,34 @@ function needProfile(label, run) {
   if (hasProfile()) { run(); return; }
   showProfile({ label, run });
 }
+// Battle: pick a bot level or play a friend online.
+function showBattle() {
+  overlay(`<h2>Battle</h2>
+    <section class="mcard">
+      <h3>Vs bot <span class="netstatus">Items on: 🛡 ⭐ 💣</span></h3>
+      <div class="lvls">${[["easy", "Relaxed"], ["normal", "A fair fight"], ["hard", "Fast and fierce"]].map(([k, d]) =>
+        `<button class="btn alt" data-act="bot" data-lvl="${k}">${cap(k)}<small>${d}</small></button>`).join("")}</div>
+    </section>
+    <section class="mcard">
+      <h3>Vs a friend <span class="netstatus" id="netStatus"></span></h3>
+      <button class="btn online bignew" data-act="create" disabled>New match<small>Get a link to send a friend</small></button>
+      <div class="joinrow"><input id="codeIn" class="online" maxlength="4" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" aria-label="Match code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
+    </section>
+    <div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`, "battle");
+  updateNetStatus();
+}
+// First visit: a one-time welcome instead of a permanent banner.
+const welcomeSeen = () => { try { return localStorage.getItem("tc-welcome") === "1" || tutDone(); } catch { return true; } };
+function showWelcome() {
+  try { localStorage.setItem("tc-welcome", "1"); } catch {}
+  overlay(`<h2>Welcome!</h2>
+    <ul class="wlist">
+      <li><span>🔤</span>Find words in touching squares and clear them.</li>
+      <li><span>⬛</span>Clearing words sends junk to your rival.</li>
+      <li><span>💥</span>Bury them before they bury you.</li>
+    </ul>
+    <div class="menu"><button class="btn" data-act="tutorial">Play the 1-minute tutorial</button><button class="btn alt" data-act="menu">Skip for now</button></div>`, "welcome");
+}
 function showMenu() {
   const s = loadStats(), wins = s.wins.easy + s.wins.normal + s.wins.hard + s.wins.online;
   overlay(`
@@ -1817,17 +1865,9 @@ function showMenu() {
     <div class="hero" aria-hidden="true">${HERO}</div>
     ${tutDone() ? `<p class="tag">Find words. Clear them. Bury your rival in junk.</p>` : ""}
     <button type="button" class="who" data-act="profile">Playing as <span class="whoav">${AVATARS[myAvatar]}</span><b>${esc(myName || "Player")}</b>${s.games ? ` · ${wins} win${wins === 1 ? "" : "s"}` : ""}<span>Edit</span></button>
-    ${tutDone() ? "" : `<button type="button" class="newhere" data-act="tutorial"><b>New here?</b><em>Try the <i class="opt">1-minute </i>tutorial</em><span>→</span></button>`}
     ${dailyButton()}
     <button type="button" class="btn playbtn" data-act="solo">Play solo<small>Survive the junk as long as you can</small></button>
-    <section class="mcard">
-      <h3>Vs bot</h3>
-      <div class="lvls"><button class="btn alt" data-act="bot" data-lvl="easy">Easy</button><button class="btn alt" data-act="bot" data-lvl="normal">Normal</button><button class="btn alt" data-act="bot" data-lvl="hard">Hard</button></div>
-    </section>
-    <section class="mcard">
-      <h3>Vs a friend <span class="netstatus" id="netStatus"></span></h3>
-      <div class="friend"><button class="btn alt online" data-act="create" disabled>New match</button><input id="codeIn" class="online" maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" aria-label="Match code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
-    </section>
+    <button type="button" class="btn battlebtn" data-act="battle"><span class="bi" aria-hidden="true">⚔</span><span class="bt"><b>Battle</b><small>vs a bot or a friend</small></span><span class="bgo" aria-hidden="true">→</span></button>
     <nav class="extras">${[
       ["tutorial", "Tutorial", '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'],
       ["rules", "Rules", '<path d="M6 4.5h12v15H6z M9 8.5h6 M9 12h6 M9 15.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'],
@@ -1996,6 +2036,7 @@ $("overlay").addEventListener("click", e => {
   else if (act === "emo") sendEmoji(+btn.dataset.i);
   else if (act === "ready") toggleReady();
   else if (act === "profile") showProfile();
+  else if (act === "battle") showBattle();
   else if (act === "pickav") pickAvatar(+btn.dataset.i);
   else if (act === "saveprof") saveProfile();
   else if (act === "invite") shareInvite(false);
@@ -3010,7 +3051,7 @@ function updateNetStatus() {
   document.querySelectorAll(".online").forEach(x => x.disabled = !net);
   el.textContent = netState === "connecting" ? "Connecting for online play…"
     : netState === "local" ? "Online test mode: other tabs of this page in this browser."
-    : netState === "online" ? "Send your friend the code. Each of you plays on your own device."
+    : netState === "online" ? "Each of you plays on your own phone."
     : "Online play isn't available in this view. Open the page signed in to claude.ai.";
 }
 // Invite links (web version): …/#join=ABCD joins that match as soon as the page is ready.
@@ -3225,7 +3266,7 @@ $("meName").textContent = myName;
 setKbdHidden(kbdHidden);
 showRuleLine();
 showSound();
-showMenu();
+if (!welcomeSeen() && !/join=/.test(location.hash)) showWelcome(); else showMenu();
 layout();
 requestAnimationFrame(tick);
 initNet();
