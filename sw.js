@@ -1,5 +1,5 @@
 // Offline cache. Network first, so a new version shows up as soon as you're online.
-const CACHE = "tc-8d883c7217";
+const CACHE = "tc-43ba81ce1f";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

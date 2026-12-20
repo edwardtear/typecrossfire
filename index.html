@@ -107,7 +107,7 @@ button, input { font: inherit; }
   transition: transform .22s cubic-bezier(.3,.7,.4,1), background .12s, color .12s;
   user-select: none;
 }
-.tile.junk { background: var(--junk); color: var(--junk-ink); box-shadow: inset 0 0 0 1px #20284f; font-size: calc(var(--cell) * .36); }
+.tile.junk { background: repeating-linear-gradient(135deg, #0a0c1c 0 5px, #161a36 5px 7px); box-shadow: inset 0 0 0 1px #2c3566; color: var(--junk-ink); font-size: calc(var(--cell) * .36); }
 /* Combo squares: cyan, glowing, marked ✦, for as long as they keep a combo
    going. They blink in the last 2.5 s. Set from the combo timer each frame. */
 .tile.glow { background: #d4fbff; color: #003a4a; box-shadow: inset 0 -3px 0 #7fdce9, 0 0 0 3px var(--chain), 0 0 16px 3px #6ff3ffaa; z-index: 1; animation: glowpulse .9s ease-in-out infinite alternate; }
@@ -138,6 +138,9 @@ button, input { font: inherit; }
 .tile.hl { background: var(--hi-soft); box-shadow: inset 0 -3px 0 #e8d77a; }
 .tile.hl.valid { background: var(--hi); box-shadow: inset 0 -3px 0 #d9b300, 0 0 0 2px var(--ink); }
 .tile.first::before { content: "1"; position: absolute; top: 2px; left: 4px; font: 700 calc(var(--cell) * .22)/1 var(--sans); }
+.tile.first[data-item]::before { font: calc(var(--cell) * .32)/1.1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; top: 0; left: 1px; }
+.tile.first[data-item="shield"]::before { content: "🛡"; } .tile.first[data-item="gold"]::before { content: "⭐"; } .tile.first[data-item="bomb"]::before { content: "💣"; }
+.tile.first[data-item]:not(.glow)::after { content: "1"; position: absolute; bottom: 3px; left: 4px; top: auto; right: auto; font: 800 calc(var(--cell) * .22)/1 var(--sans); color: inherit; }
 .tile.pop { animation: pop .2s ease-in forwards; }
 @keyframes pop { to { opacity: 0; scale: 1.4; } }
 .tile.nudged { animation: nudge .6s ease-out; }
@@ -310,6 +313,9 @@ button, input { font: inherit; }
 .words span { background: var(--paper); color: var(--ink); border-radius: 4px; padding: 2px 8px; font-size: 14px; font-weight: 600; text-transform: uppercase; }
 .words em { color: #5463b8; font-style: normal; font-size: 12px; margin-left: 4px; text-transform: none; }
 .help { color: var(--muted); font-size: 14px; }
+.helpl { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 7px; }
+.helpl li { display: flex; gap: 8px; align-items: center; }
+.helpl b { width: 20px; text-align: center; flex: none; color: #0596b3; }
 .help b { color: var(--text); }
 .help kbd { background: var(--paper); color: var(--ink); border-radius: 4px; padding: 1px 6px; font: 700 12px var(--sans); }
 
@@ -323,7 +329,7 @@ button, input { font: inherit; }
 .mini { display: grid; grid-template-columns: repeat(var(--cols), var(--mini)); gap: var(--mgap); }
 .mini i { height: var(--mini); border-radius: 2px; display: grid; place-items: center; font: 800 calc(var(--mini) * .58)/1 var(--sans); font-style: normal; background: #ffffff0a; }
 .mini i.t { background: var(--paper); color: var(--ink); }
-.mini i.j { background: var(--junk); color: var(--junk-ink); box-shadow: inset 0 0 0 1px #20284f; }
+.mini i.j { background: repeating-linear-gradient(135deg, #0a0c1c 0 3px, #1c2244 3px 5px); color: var(--junk-ink); box-shadow: inset 0 0 0 1px #3a4580; }
 .mini i.h { background: var(--hi); color: var(--ink); }
 .mini.tiny i { font-size: 0; }
 .opptyping { font: 800 16px/1 var(--sans); letter-spacing: .14em; color: var(--hi); min-height: 18px; text-transform: uppercase; }
@@ -484,13 +490,13 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 .vsstats th { font: 13px/1.2 var(--display); color: var(--muted); text-align: right; padding: 0 0 6px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vsstats th:first-child { text-align: left; width: 30%; padding-left: 0; }
 .vsstats td:first-child { padding-left: 0; }
-@media (max-height: 620px) { .vsstats td { padding: 3px 0 3px 8px; } .emobar button { height: 34px; } }
 .vsstats th.mine { color: var(--hi); }
 .vsstats td { border-top: 1px solid var(--line); padding: 5px 0 5px 8px; text-align: right; color: var(--text); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vsstats td:first-child { text-align: left; color: var(--muted); font-weight: 400; }
 .vsstats td.best { color: var(--hi); }
 .vsstats td.best::before { content: "★ "; font-size: 11px; }
 .vsstats td.wait { color: var(--muted); font-weight: 400; }
+@media (max-height: 620px) { .vsstats td { padding: 2px 0 2px 8px; } .emobar { margin-top: 8px; } .emobar button { height: 32px; } .emohint { margin-top: 2px; } .missed { margin-top: 8px; } .missed > div { flex-wrap: nowrap; } .missed b:nth-child(3) { display: none; } .missed > span { margin-bottom: 4px; } }
 .emobar { display: flex; justify-content: center; gap: 4px; margin: 12px 0 0; }
 .emobar button { flex: 1 1 0; max-width: 42px; min-width: 0; height: 38px; border-radius: 10px; border: 0; background: rgba(255,255,255,.1); font: 20px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; cursor: pointer; padding: 0; color: var(--text); }
 .emobar button.gg { font: 13px/1 var(--display); }
@@ -527,6 +533,10 @@ input:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px 
 .btn:hover { filter: brightness(1.06); }
 .btn:disabled { opacity: .45; cursor: default; filter: none; }
 .netstatus { font-size: 13px; color: var(--muted); }
+.netstatus.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+.spin { display: inline-block; width: 16px; height: 16px; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .spin, .netstatus.busy::before { animation-duration: 2.4s; } }
 
 /* narrower laptops and panes: opponent moves under your stats */
 @media (max-width: 1020px) {
@@ -789,7 +799,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         <div class="words" id="words"></div>
       </div>
       <div class="card help">
-        <span id="rules"></span> <b>Glowing ✦</b> squares just dropped into the gap your word left: use one within 8 s for a combo. Clear a word next to a <b>black square</b> to free it. Drag across squares to <b>swipe</b> a word; <b>Tab</b> switches between copies of the same word.<br><br>
+        <span id="rules" hidden></span><ul class="helpl"><li><b>🔤</b> Touching letters, any direction</li><li><b>✦</b> Use a glowing square: combo</li><li><b>⬛</b> Clear next to junk to free it</li><li><b>👆</b> Drag to swipe · <kbd>Tab</kbd> next copy</li></ul>
         <kbd>Enter</kbd> clear &nbsp;<kbd>⌫</kbd> delete &nbsp;<kbd>Esc</kbd> reset
       </div>
     </aside>
@@ -3132,6 +3142,7 @@ function updateNetStatus() {
   const el = $("netStatus");
   if (!el) return;
   document.querySelectorAll(".online").forEach(x => x.disabled = !net);
+  el.classList.toggle("busy", netState === "connecting");
   el.textContent = netState === "connecting" ? "Connecting for online play…"
     : netState === "local" ? "Online test mode: other tabs of this page in this browser."
     : netState === "online" ? "Each of you plays on your own phone."
@@ -3159,7 +3170,7 @@ const oppReady = p => num(p?.ready, 1e6) > curN;
 function inviteURL() { return window.TC_WEB ? `${location.origin}${location.pathname}#join=${code}` : ""; }
 function showLobby() {
   const opp = findOpp(), p = opp?.presence, mine = iAmReady(), theirs = !!opp && oppReady(p);
-  const pl = (name, tag, st, on, empty, av) => `<li class="${empty ? "empty" : ""}"><span class="av">${empty ? "?" : av}</span><span class="nm">${esc(name)}${tag ? `<small>${tag}</small>` : ""}</span>${st ? `<span class="st${on ? " on" : ""}">${st}</span>` : ""}</li>`;
+  const pl = (name, tag, st, on, empty, av) => `<li class="${empty ? "empty" : ""}"><span class="av">${empty ? '<i class="spin" aria-hidden="true"></i>' : av}</span><span class="nm">${esc(name)}${tag ? `<small>${tag}</small>` : ""}</span>${st ? `<span class="st${on ? " on" : ""}">${st}</span>` : ""}</li>`;
   const msg = !opp ? (role === "host" ? "Send the invite to a friend." : "Waiting for the player who made this code…")
     : mine && theirs ? "Both ready. Starting…"
     : mine ? `Waiting for ${esc(oppName(opp))} to tap Ready…`
