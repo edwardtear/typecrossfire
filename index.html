@@ -629,6 +629,30 @@ body.paused .tile { animation-play-state: paused !important; }
   .hero i { animation: none; }
   .score.bump, .well.beat, .incomingbar.hit { animation: none; }
 }
+/* Phones: a bigger board. The score, time and combo move up into the top bar
+   (in place of the logo), the opponent's mini-board goes (the HP bar shows how
+   they're doing), and the board gets the full width. */
+@media (max-width: 699px) {
+  .top { gap: 6px; padding-bottom: 5px; }
+  .logo, #soundBtn { display: none !important; }
+  .top .hud { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; gap: 6px; }
+  .top .hud .card { flex: 1 1 0; min-width: 0; padding: 4px 9px; border-radius: 10px; min-height: 34px; }
+  .top .hud .chaincard { flex: .8 1 0; }
+  .top .score { font-size: 19px; }
+  .top .scoresub { font-size: 11px; }
+  .top .chainline b { font-size: 16px; }
+  .top .tools { margin-left: 0; }
+  .opp { display: none !important; }
+  .stage { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) auto auto !important; gap: 5px !important; }
+  .hpbar, body.nokbd .hpbar { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+  .incomingbar { grid-row: 1 !important; }
+  .boardbox, body.nokbd .boardbox { grid-column: 1 / -1 !important; grid-row: 2 !important; display: flex; justify-content: center; }
+  .typebar, body.nokbd .typebar { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+  .kbd { grid-row: 4 !important; }
+  .hpn { font-size: 11px; }
+  .hp { gap: 1px; }
+}
+@media (max-width: 360px) { .top .scoresub > span:not(:first-child) { display: none; } .top .chainbar { display: none; } }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -2037,6 +2061,7 @@ $("overlay").addEventListener("click", e => {
   else if (act === "ready") toggleReady();
   else if (act === "profile") showProfile();
   else if (act === "battle") showBattle();
+  else if (act === "sndtoggle") { sfx.toggle(); showSound(); btn.textContent = sfx.muted ? "🔇 Sound: Off" : "🔊 Sound: On"; }
   else if (act === "pickav") pickAvatar(+btn.dataset.i);
   else if (act === "saveprof") saveProfile();
   else if (act === "invite") shareInvite(false);
@@ -2510,7 +2535,7 @@ function pauseGame() {
   document.body.classList.add("paused");
   const again = mode === "daily" ? `data-act="daily"` : mode === "solo" ? `data-act="solo"` : `data-act="bot" data-lvl="${bot.level}"`;
   overlay(`<h2>Paused</h2><p>${clock()} played · ${me.score} points</p>
-    <div class="menu"><button class="btn" data-act="resume">Resume</button><button class="btn alt" ${again}>Restart</button><button class="btn alt" data-act="menu">Quit to menu</button></div>`);
+    <div class="menu"><button class="btn" data-act="resume">Resume</button><button class="btn alt" ${again}>Restart</button><button class="btn alt" data-act="sndtoggle" id="sndToggle">${sfx.muted ? "🔇 Sound: Off" : "🔊 Sound: On"}</button><button class="btn alt" data-act="menu">Quit to menu</button></div>`);
   render();
 }
 function resumeGame() {
@@ -2754,6 +2779,9 @@ function renderBoard() {
 // strip and the keyboard; on a laptop it fits the window height.
 function layout() {
   const phone = innerWidth < 700, root = document.documentElement.style;
+  const hud = document.querySelector(".hud"), top = document.querySelector(".top"), stage = document.querySelector(".stage");
+  if (phone && hud.parentElement !== top) top.insertBefore(hud, top.querySelector(".tools"));
+  else if (!phone && hud.parentElement === top) stage.insertBefore(hud, stage.querySelector(".opp"));
   let cell;
   if (phone) {
     const box = $("boardbox");
