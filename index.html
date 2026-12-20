@@ -275,12 +275,15 @@ button, input { font: inherit; }
 .lbsoon span { font-size: 40px; }
 .lbsoon b { font: 20px/1 var(--display); }
 .lbsoon p { margin: 0; color: var(--muted); font-size: 14px; max-width: 30ch; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--hi); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .myrank { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .myrank b { color: var(--hi); }
 .lb .nm em { font-style: normal; margin-right: 6px; }
-.lbtabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+.lbtabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
 .lbtabs button, .lbpace button { min-height: 36px; border: 0; border-radius: 9px; background: var(--well); color: var(--muted); font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; }
 .lbtabs button[aria-pressed=true], .lbpace button[aria-pressed=true] { background: var(--paper); color: var(--ink); box-shadow: inset 0 -3px 0 var(--rule); }
+.lbtabs { gap: 4px; } .lbtabs button { padding: 0 2px; letter-spacing: -.01em; }
+@media (max-width: 380px) { .lbtabs button, .lbpace button { font-size: 11.5px; } }
 .lbpace { display: flex; gap: 6px; margin-top: 8px; }
 .lbpace button { flex: 1; min-height: 30px; }
 .lb { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; max-height: 40vh; overflow: auto; }
@@ -1901,6 +1904,7 @@ function saveProfile() {
   myName = v; myAvatar = profilePick;
   try { localStorage.setItem("tc-name", v); localStorage.setItem("tc-avatar", String(myAvatar)); } catch {}
   $("meName").textContent = myName;
+  if (window.TC_WEB && localStorage.getItem("tc-lbposted")) postBests(loadStats()); // keep your leaderboard name and avatar current
   const next = profileNext; profileNext = null;
   if (next) next.run(); else showMenu();
 }
@@ -2139,6 +2143,7 @@ $("overlay").addEventListener("click", e => {
   }
   else if (act === "board") showBoard();
   else if (act === "lbtab") { lbState.tab = btn.dataset.v; renderBoard(); }
+  else if (act === "lbhide" || act === "lbshow") { lbState.note = "Saving…"; renderBoard(); lbSetHidden(act === "lbhide"); }
   else if (act === "stab") { lbState.view = btn.dataset.v; renderBoard(); }
   else if (act === "lbpace") { lbState.pace = btn.dataset.v; renderBoard(); }
   else if (act === "pace" || act === "kbd") {
@@ -2743,8 +2748,41 @@ async function myId() {
 }
 // One document per player, players/<their id>: their best numbers, merged
 // with what is already stored so a second device never lowers them.
+// Today's official Daily score, if played.
+function myDaily() { const t = today(), d = loadDaily()[t.key]; return d ? { dailyN: t.n, dailyScore: num(d.score, 1e9) } : { dailyN: 0, dailyScore: 0 }; }
+// Web: the leaderboard lives on a small Netlify function. Each browser gets a
+// public id and a secret key, so only you can change your row.
+const LB_API = "https://typecrossfire.netlify.app/api/lb";
+const lbHidden = () => { try { return localStorage.getItem("tc-lbhide") === "1"; } catch { return false; } };
+async function lbSetHidden(hide) {
+  try { localStorage.setItem("tc-lbhide", hide ? "1" : "0"); if (hide) localStorage.removeItem("tc-lbposted"); } catch {}
+  const me2 = lbIdent();
+  if (hide && me2) await within(fetch(LB_API, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(me2) }).catch(() => {}), 8000);
+  if (!hide) { postBests(loadStats()); await within(lbWrite, 6000); }
+  loadBoard();
+}
+function lbIdent() {
+  const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+  try {
+    let id = localStorage.getItem("tc-lbid"), key = localStorage.getItem("tc-lbkey");
+    if (!/^[a-z0-9]{12}$/.test(id || "") || !/^[a-z0-9]{24}$/.test(key || "")) {
+      id = rnd(12); key = rnd(24); localStorage.setItem("tc-lbid", id); localStorage.setItem("tc-lbkey", key);
+    }
+    return { id, key };
+  } catch { return null; }
+}
+const lbLocal = () => /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // tests and local builds never post
 function postBests(s) {
-  if (window.TC_WEB) return;
+  if (window.TC_WEB) {
+    const me2 = lbIdent(); if (!me2 || lbHidden() || lbLocal()) return;
+    const body = { ...me2, nick: (myName || "Player").slice(0, 14), av: myAvatar,
+      soloSlow: s.soloBest.slow, soloNormal: s.soloBest.normal, soloFast: s.soloBest.fast,
+      longest: s.longest.length >= 2 ? s.longest : "", bestChain: s.bestChain,
+      winsEasy: s.wins.easy, winsNormal: s.wins.normal, winsHard: s.wins.hard, winsOnline: s.wins.online, ...myDaily() };
+    lbWrite = lbWrite.then(() => fetch(LB_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }))
+      .then(r => { if (r.ok) localStorage.setItem("tc-lbposted", "1"); }).catch(() => {});
+    return;
+  }
   lbWrite = lbWrite.then(async () => {
     const db = await useCap("db"), id = db && await myId();
     if (!db || !id || lbReadOnly) return;
@@ -2764,6 +2802,7 @@ function postBests(s) {
       winsNormal: Math.max(s.wins.normal, n(cur.winsNormal)),
       winsHard: Math.max(s.wins.hard, n(cur.winsHard)),
       winsOnline: Math.max(s.wins.online, n(cur.winsOnline)),
+      ...(() => { const dl = myDaily(); return dl.dailyN >= n(cur.dailyN) ? dl : { dailyN: n(cur.dailyN), dailyScore: n(cur.dailyScore) }; })(),
     };
     next.wins = next.winsEasy + next.winsNormal + next.winsHard + next.winsOnline;
     if (Object.keys(next).some(k => next[k] !== cur[k])) await ref.set(next);
@@ -2773,18 +2812,31 @@ function postBests(s) {
 const lbState = { tab: "score", pace: "slow", rows: null, myId: null, note: "" };
 const LB_TABS = {
   score: { label: "Score", val: d => num(d["solo" + cap(lbState.pace)], 1e9), show: v => v },
-  longest: { label: "Longest", val: d => num(d.longestLen, 12), show: (v, d) => /^[a-z]{1,12}$/.test(d.longest) ? d.longest.toUpperCase() : v + " letters" },
+  longest: { label: "Word", val: d => num(d.longestLen, 12), show: (v, d) => /^[a-z]{1,12}$/.test(d.longest) ? d.longest.toUpperCase() : v + " letters" },
   chain: { label: "Combo", val: d => num(d.bestChain, 1e6), show: v => "×" + v },
+  daily: { label: "Daily", val: d => num(d.dailyN, 1e6) === today().n ? num(d.dailyScore, 1e9) : 0, show: v => v.toLocaleString() },
   wins: { label: "Wins", val: d => num(d.wins, 1e9), show: (v, d) => `${v}${num(d.winsHard, 1e9) ? ` · ${num(d.winsHard, 1e9)} hard` : ""}` },
 };
 function showBoard() {
   lbState.view = "mine";
-  if (window.TC_WEB) { lbState.note = ""; renderBoard(); return; }
   lbState.pace = pace; lbState.rows = null; lbState.note = "Loading…";
   renderBoard();
   loadBoard();
 }
 async function loadBoard() {
+  if (window.TC_WEB) {
+    try {
+      // Put players who had stats before the leaderboard existed on it once.
+      if (loadStats().games && !lbHidden() && !localStorage.getItem("tc-lbposted")) { postBests(loadStats()); await within(lbWrite, 6000); }
+      const r = await within(fetch(LB_API + "?t=" + Date.now(), { cache: "no-store" }), 10000);
+      if (!r?.ok) throw 0;
+      const j = await r.json();
+      lbState.myId = lbIdent()?.id || null;
+      lbState.rows = Array.isArray(j.players) ? j.players.filter(d => d && typeof d.id === "string") : [];
+      lbState.note = "";
+    } catch { lbState.note = "The leaderboard can't be reached right now. Check your connection and try again."; }
+    renderBoard(); return;
+  }
   const db = await within(useCap("db"), 10000);
   if (!db) { lbState.note = db === undefined ? "The leaderboard can't be reached right now. Try again in a moment." : "The leaderboard works when the game is opened from its Claude link while signed in."; renderBoard(); return; }
   try {
@@ -2818,8 +2870,6 @@ function renderBoard() {
       </div>
       <h3 class="sh">Battle record <small>wins–losses</small></h3>
       <div class="recs">${["easy", "normal", "hard", "online"].map(lvl).join("")}</div>`;
-  } else if (window.TC_WEB) {
-    body = `<div class="lbsoon"><span>🏆</span><b>Coming soon</b><p>A leaderboard with your friends is on the way. For now, share your Daily score from its end screen.</p></div>`;
   } else {
     const T = LB_TABS[lbState.tab];
     let list = lbState.note ? `<li class="empty">${esc(lbState.note)}</li>` : "";
@@ -2835,7 +2885,7 @@ function renderBoard() {
     body = `<div class="lbtabs">${Object.entries(LB_TABS).map(([k, t]) => `<button type="button" data-act="lbtab" data-v="${k}" aria-pressed="${lbState.tab === k}">${t.label}</button>`).join("")}</div>
       ${lbState.tab === "score" ? `<div class="lbpace">${Object.keys(PACES).map(k => `<button type="button" data-act="lbpace" data-v="${k}" aria-pressed="${lbState.pace === k}">Solo · ${cap(k)}</button>`).join("")}</div>` : ""}
       ${mine}<ol class="lb">${list}</ol>
-      <div class="lbnote">${lbReadOnly ? "You can view the leaderboard, but this account can't post to it. Ask whoever shared the game to give you Contributor access." : "Your bests post here with your profile when you finish a game."}</div>`;
+      <div class="lbnote">${window.TC_WEB ? (lbHidden() ? `You're hidden from the leaderboard. <button type="button" class="linkbtn" data-act="lbshow">Show me</button>` : `Everyone playing the web version shows here, with your profile name and avatar. <button type="button" class="linkbtn" data-act="lbhide">Hide me</button>`) : lbReadOnly ? "You can view the leaderboard, but this account can't post to it. Ask whoever shared the game to give you Contributor access." : "Your bests post here with your profile when you finish a game."}</div>`;
   }
   overlay(`<h2>Stats</h2>${head}${body}<div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`, "statsp");
 }
