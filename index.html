@@ -230,6 +230,51 @@ button, input { font: inherit; }
 @media (max-height: 700px) { .missed i { width: 17px; height: 19px; font-size: 11px; } }
 .newbest { display: inline-block; background: var(--hi); color: var(--ink); font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 99px; margin: 10px 6px 0 0; }
 .newhere { background: var(--panel); border-radius: 12px; padding: 12px; display: grid; gap: 8px; box-shadow: inset 0 0 0 2px var(--hi); color: var(--text); font-weight: 600; }
+.rcards { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; }
+.rcards li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.18); }
+.rcards .ri { flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--paper); color: #0596b3; display: grid; place-items: center; font: 800 17px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.rcards b { font: 14px/1.1 var(--display); letter-spacing: .01em; }
+.rcards b small { font: 600 11px var(--sans); color: var(--muted); margin-left: 4px; }
+.rcards p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.3; color: var(--muted); }
+.atk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.atk i { font-style: normal; font-weight: 800; font-size: 12px; color: var(--text); background: rgba(255,255,255,.1); padding: 1px 7px; border-radius: 99px; }
+@media (max-height: 700px) { .rulesp h2 { margin-bottom: 4px; } .rcards { gap: 5px; } .rcards li { padding: 6px 9px; } .rcards p { font-size: 13px; } }
+.profcard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin: 6px 0 10px; border: 0; border-radius: 14px; background: rgba(0,0,0,.2); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.bigav.sm { width: 48px; height: 48px; border-radius: 12px; font-size: 28px; flex: none; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.profcard .pc { display: grid; gap: 2px; min-width: 0; }
+.profcard .pc b { font: 18px/1.1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profcard .pc small { color: var(--muted); font-size: 13px; }
+.profcard .pe { margin-left: auto; color: var(--hi); font-weight: 700; font-size: 14px; }
+.stabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0,0,0,.25); }
+.stabs button { min-height: 38px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: 700 15px var(--sans); cursor: pointer; }
+.stabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+.stiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 4px; }
+.stile { display: grid; gap: 2px; justify-items: center; padding: 10px 4px; border-radius: 12px; background: rgba(0,0,0,.18); }
+.stile b { font: 22px/1 var(--display); color: var(--hi); }
+.stile span { font-size: 12px; color: var(--muted); }
+.sh { margin: 12px 0 6px; font: 14px/1 var(--display); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.sh small { font: 500 11px var(--sans); text-transform: none; letter-spacing: 0; margin-left: 4px; }
+.bests { display: grid; gap: 1px; border-radius: 12px; overflow: hidden; background: var(--line); }
+.bests > div { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); font-size: 14px; }
+.bests > div > span { color: var(--muted); flex: none; }
+.bests > div > b { margin-left: auto; text-align: right; }
+.bests > div > b small { color: var(--muted); font-weight: 500; font-size: 11px; }
+.bests > div > small { color: var(--muted); font-size: 11px; }
+.ltiles { display: inline-flex; gap: 2px; }
+.ltiles i { font-style: normal; width: 18px; height: 20px; display: grid; place-items: center; background: var(--paper); color: var(--ink); border-radius: 4px; font-size: 11px; font-weight: 800; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.recs { display: grid; gap: 6px; }
+.rec { display: grid; grid-template-columns: 82px 1fr 44px; align-items: center; gap: 8px; font-size: 14px; }
+.rec span { color: var(--muted); }
+.rec b { text-align: right; }
+.wl { height: 8px; border-radius: 99px; background: rgba(255,90,78,.35); overflow: hidden; }
+.wl i { display: block; height: 100%; background: #2fd47a; border-radius: 99px; }
+.lbsoon { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 24px 10px; }
+.lbsoon span { font-size: 40px; }
+.lbsoon b { font: 20px/1 var(--display); }
+.lbsoon p { margin: 0; color: var(--muted); font-size: 14px; max-width: 30ch; }
+.myrank { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.myrank b { color: var(--hi); }
+.lb .nm em { font-style: normal; margin-right: 6px; }
 .lbtabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
 .lbtabs button, .lbpace button { min-height: 36px; border: 0; border-radius: 9px; background: var(--well); color: var(--muted); font-weight: 700; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; }
 .lbtabs button[aria-pressed=true], .lbpace button[aria-pressed=true] { background: var(--paper); color: var(--ink); box-shadow: inset 0 -3px 0 var(--rule); }
@@ -237,7 +282,7 @@ button, input { font: inherit; }
 .lbpace button { flex: 1; min-height: 30px; }
 .lb { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; max-height: 40vh; overflow: auto; }
 .lb li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 8px 10px; background: var(--well); border-radius: 8px; align-items: center; color: var(--text); }
-.lb li.me { box-shadow: inset 0 0 0 2px var(--hi); }
+.lb li.mrow { box-shadow: inset 0 0 0 2px var(--hi); background: rgba(255,210,63,.12); }
 .lb .rk { color: var(--muted); font-weight: 800; }
 .lb .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb .v { font-weight: 800; }
@@ -1824,13 +1869,13 @@ async function shareDaily(btn) {
 let profileNext = null, profilePick = 0;
 function showProfile(next) {
   profileNext = next || null; profilePick = myAvatar;
-  const first = !hasProfile() && next;
+  const first = !hasProfile() && next && !next.stats;
   overlay(`<h2>${first ? "Before you play online" : "Your profile"}</h2>
     <p>${first ? "Pick a name and an animal. Your friends see them in matches." : "Your friends see this in online matches."}</p>
     <div class="profprev"><span class="bigav" id="profAv">${AVATARS[myAvatar]}</span><b id="profPrevName">${esc(myName)}</b></div>
     <label class="profname">Name <input id="profName" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(hasProfile() ? myName : "")}" placeholder="${esc(myName)}"></label>
     <div class="avgrid" role="radiogroup" aria-label="Avatar">${AVATARS.map((a, i) => `<button type="button" role="radio" data-act="pickav" data-i="${i}" aria-checked="${i === myAvatar}" aria-label="Avatar ${i + 1}">${a}</button>`).join("")}</div>
-    <div class="menu"><button class="btn" data-act="saveprof">${next ? next.label : "Save"}</button><button class="btn alt" data-act="${next ? "menu" : "settings"}">${next ? "Cancel" : "Back"}</button></div>`, "profile");
+    <div class="menu"><button class="btn" data-act="saveprof">${next?.label || "Save"}</button><button class="btn alt" data-act="${next?.stats ? "board" : next ? "menu" : "settings"}">${next ? "Cancel" : "Back"}</button></div>`, "profile");
   const inp = $("profName");
   inp.addEventListener("input", () => { $("profPrevName").textContent = inp.value.trim() || myName; });
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveProfile(); } });
@@ -1922,19 +1967,17 @@ function setHint() {
   el.innerHTML = `<b>Junk speed:</b> even if nobody attacks you, one of your squares turns into black junk every <b>${first} s</b> at the start, and a little more often as the game goes on. ${cap(pace)} is ${pace === "slow" ? "the most relaxed" : pace === "fast" ? "the hardest" : "in between"}. Online, the player who made the code picks it.<br><b>Keyboard:</b> ${kb}`;
 }
 function showRules() {
+  const card = (icon, title, body) => `<li><span class="ri">${icon}</span><div><b>${title}</b><p>${body}</p></div></li>`;
   overlay(`<h2>How to play</h2>
-    <ul class="rules">
-      <li><b>Find words</b> in any chain of touching squares: sideways, up, down or diagonal, turning as often as you like. Each square once, 2 letters or more.</li>
-      <li><b>Type or swipe:</b> type the word and press Enter, or swipe across the squares like an unlock pattern and lift. Same word in two places? Tap the copy you want, or press Tab or ↻.</li>
-      <li><b>Your board is always full.</b> Clear a word and the squares above drop; new letters fall in from the top.</li>
-      <li><b>Attack:</b> 3 letters send 1 junk square, 4 send 2, 5+ send 4, and a 7+ letter word adds 6 more. 2-letter words send none.</li>
-      <li><b>Combo:</b> squares that drop into your word's gap glow cyan with a ✦. Use one in your next word within 8 s for ×2, then ×3, then ×4: your score multiplies and your attack gets +1, +3, then +5 extra junk. A word without a glowing square starts again at ×1. 2-letter words don't count either way.</li>
-      <li><b>Defend:</b> junk heading your way lands after 3 s; your words cancel it first. Clear a word next to a black square to free it.</li>
-      <li><b>Items (vs bots):</b> a 5-letter word drops a 🛡 <b>Shield</b> or ⭐ <b>Gold</b> square onto your board, a 6+ letter word drops a 💣 <b>Bomb</b>, and reaching combo ×3 drops a Shield. Spell a word through the square to use it. 🛡 blocks the next attack (or wipes out junk already on its way), ⭐ doubles that word's attack, and 💣 blows up every square around it, junk included. Drop to 25% HP and you get one free Bomb. The bot plays by the same rules.</li>
-      <li><b>Daily challenge:</b> one new board a day, the same for everyone. Score as much as you can in 3 minutes. Your first run of the day is your score; after that you can practise the board. Play every day to build a 🔥 streak.</li>
-      <li><b>HP:</b> you start with ${JUNK_LIMIT}. Every black junk square on your board costs 1 HP, and freeing one gives it back. <b>0 HP and you lose.</b> A little junk also appears on its own over time (set <b>Junk speed</b> in Settings).</li>
+    <ul class="rcards">
+      ${card("🔤", "Spell words", "Link touching letters, any direction. 2+ letters. Type or swipe.")}
+      ${card("💥", "Attack", `Longer words send more junk:<span class="atk"><i>3 → 1</i><i>4 → 2</i><i>5+ → 4</i><i>7+ → +6</i></span>`)}
+      ${card("✦", "Combo", "Use a glowing square within 8 s: ×2, ×3, ×4.")}
+      ${card("❤️", "HP", `Each junk square costs 1 of ${JUNK_LIMIT} HP. Clear a word beside it to free it.`)}
+      ${card("🛡", "Items <small>vs bots</small>", "Long words earn 🛡 block, ⭐ ×2, 💣 blast. Spell through to use.")}
+      ${card("📅", "Daily", "Same board for everyone. 3 minutes. First run counts.")}
     </ul>
-    <div class="menu"><button class="btn" data-act="tutorial">Try the tutorial</button><button class="btn alt" data-act="menu">Back</button></div>`);
+    <div class="menu"><button class="btn" data-act="tutorial">Try the tutorial</button><button class="btn alt" data-act="menu">Back</button></div>`, "rulesp");
 }
 function dailyResHTML(official) {
   const d = loadDaily()[me.dailyKey], st = dailyStreak();
@@ -2060,6 +2103,7 @@ $("overlay").addEventListener("click", e => {
   else if (act === "emo") sendEmoji(+btn.dataset.i);
   else if (act === "ready") toggleReady();
   else if (act === "profile") showProfile();
+  else if (act === "profstats") showProfile({ run: showBoard, stats: true });
   else if (act === "battle") showBattle();
   else if (act === "sndtoggle") { sfx.toggle(); showSound(); btn.textContent = sfx.muted ? "🔇 Sound: Off" : "🔊 Sound: On"; }
   else if (act === "pickav") pickAvatar(+btn.dataset.i);
@@ -2085,6 +2129,7 @@ $("overlay").addEventListener("click", e => {
   }
   else if (act === "board") showBoard();
   else if (act === "lbtab") { lbState.tab = btn.dataset.v; renderBoard(); }
+  else if (act === "stab") { lbState.view = btn.dataset.v; renderBoard(); }
   else if (act === "lbpace") { lbState.pace = btn.dataset.v; renderBoard(); }
   else if (act === "pace" || act === "kbd") {
     queueMicrotask(setHint);
@@ -2655,14 +2700,14 @@ function loadStats() {
   const n = v => num(v, 1e9);
   const o = (v, keys) => Object.fromEntries(keys.map(k => [k, n(v?.[k])]));
   return {
-    games: n(s.games), soloBest: o(s.soloBest, Object.keys(PACES)),
+    games: n(s.games), words: n(s.words), soloBest: o(s.soloBest, Object.keys(PACES)),
     longest: typeof s.longest === "string" && /^[a-z]{1,12}$/.test(s.longest) ? s.longest : "",
     bestChain: Math.max(1, n(s.bestChain)), wins: o(s.wins, LEVELS), played: o(s.played, LEVELS),
   };
 }
 function recordGame(title) {
   const s = loadStats(), news = [];
-  s.games++;
+  s.games++; s.words += me.cleared;
   if (mode === "solo" && me.score > s.soloBest[matchPace]) {
     if (s.soloBest[matchPace]) news.push(`solo score (${matchPace})`);
     s.soloBest[matchPace] = me.score;
@@ -2699,7 +2744,7 @@ function postBests(s) {
     const n = v => num(v, 1e9);
     const longest = (s.longest.length >= n(cur.longestLen) ? s.longest : String(cur.longest || "")).slice(0, 12);
     const next = {
-      nick: (myName || "Player").slice(0, 14),
+      nick: (myName || "Player").slice(0, 14), av: myAvatar,
       soloSlow: Math.max(s.soloBest.slow, n(cur.soloSlow)),
       soloNormal: Math.max(s.soloBest.normal, n(cur.soloNormal)),
       soloFast: Math.max(s.soloBest.fast, n(cur.soloFast)),
@@ -2723,6 +2768,7 @@ const LB_TABS = {
   wins: { label: "Wins", val: d => num(d.wins, 1e9), show: (v, d) => `${v}${num(d.winsHard, 1e9) ? ` · ${num(d.winsHard, 1e9)} hard` : ""}` },
 };
 function showBoard() {
+  lbState.view = "mine";
   if (window.TC_WEB) { lbState.note = ""; renderBoard(); return; }
   lbState.pace = pace; lbState.rows = null; lbState.note = "Loading…";
   renderBoard();
@@ -2742,37 +2788,46 @@ async function loadBoard() {
 }
 function renderBoard() {
   if (phase === "playing" || phase === "countdown") return;
-  const s = loadStats(), T = LB_TABS[lbState.tab];
-  let list = lbState.note ? `<li class="empty">${esc(lbState.note)}</li>` : "";
-  if (lbState.rows) {
-    const rows = lbState.rows.map(d => ({ d, v: T.val(d) })).filter(x => x.v > (lbState.tab === "chain" ? 1 : 0))
-      .sort((a, b) => b.v - a.v).slice(0, 25);
-    list = rows.length ? rows.map((x, i) => `<li class="${x.d.id === lbState.myId ? "me" : ""}"><span class="rk">${i + 1}</span><span class="nm">${esc(String(x.d.nick || "Player").slice(0, 14))}</span><span class="v">${esc(T.show(x.v, x.d))}</span></li>`).join("")
-      : `<li class="empty">No scores here yet. Finish a game to post yours.</li>`;
-  }
+  const s = loadStats(), d = loadDaily(), tab = lbState.view || "mine";
+  const played = s.played.easy + s.played.normal + s.played.hard + s.played.online;
   const wins = s.wins.easy + s.wins.normal + s.wins.hard + s.wins.online;
-  if (window.TC_WEB) {
-    overlay(`<h2>Your stats</h2>
-    <div class="sub">Your bests on this device</div>
-    <div class="mystats">
-      <span>Solo (${esc(pace)}) <b>${s.soloBest[pace] || "–"}</b></span><span>Longest <b>${s.longest ? esc(s.longest.toUpperCase()) : "–"}</b></span>
-      <span>Best combo <b>×${s.bestChain}</b></span><span>Wins <b>${wins}</b> of ${s.played.easy + s.played.normal + s.played.hard + s.played.online}</span>
-    </div>
-    <div class="lbnote">A shared leaderboard with your friends is coming later.</div>
-    <div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`);
-    return;
+  const head = `<button type="button" class="profcard" data-act="profstats"><span class="bigav sm">${AVATARS[myAvatar]}</span><span class="pc"><b>${esc(myName)}</b><small>${s.games} game${s.games === 1 ? "" : "s"} · ${s.words} word${s.words === 1 ? "" : "s"} cleared</small></span><span class="pe">Edit</span></button>
+    <div class="stabs" role="tablist"><button type="button" role="tab" data-act="stab" data-v="mine" aria-selected="${tab === "mine"}">My stats</button><button type="button" role="tab" data-act="stab" data-v="lb" aria-selected="${tab === "lb"}">Leaderboard</button></div>`;
+  let body;
+  if (tab === "mine") {
+    const days = Object.values(d), dBest = days.reduce((m, x) => Math.max(m, num(x?.score, 1e9)), 0), st = dailyStreak(d);
+    const tile = (v, l) => `<div class="stile"><b>${v}</b><span>${l}</span></div>`;
+    const lvl = k => { const w = s.wins[k], pl = s.played[k]; return `<div class="rec"><span>${k === "online" ? "Friends" : cap(k) + " bot"}</span><div class="wl"><i style="width:${pl ? Math.round(100 * w / pl) : 0}%"></i></div><b>${w}–${pl - w}</b></div>`; };
+    body = `<div class="stiles">${tile(played ? Math.round(100 * wins / played) + "%" : "–", "win rate")}${tile(wins, "wins")}${tile(st ? "🔥 " + st : "–", "day streak")}</div>
+      <h3 class="sh">Bests</h3>
+      <div class="bests">
+        <div><span>Longest word</span>${s.longest ? `<b class="ltiles">${[...s.longest.toUpperCase()].map(c => `<i>${c}</i>`).join("")}</b>` : "<b>–</b>"}</div>
+        <div><span>Best combo</span><b>×${s.bestChain}</b></div>
+        <div><span>Daily best</span><b>${dBest ? dBest.toLocaleString() : "–"}</b><small>${days.length} day${days.length === 1 ? "" : "s"} played</small></div>
+        <div><span>Solo best</span><b>${Math.max(...Object.values(s.soloBest)) ? Object.keys(PACES).filter(k => s.soloBest[k]).map(k => `${s.soloBest[k].toLocaleString()} <small>${k}</small>`).join(" · ") : "–"}</b></div>
+      </div>
+      <h3 class="sh">Battle record <small>wins–losses</small></h3>
+      <div class="recs">${["easy", "normal", "hard", "online"].map(lvl).join("")}</div>`;
+  } else if (window.TC_WEB) {
+    body = `<div class="lbsoon"><span>🏆</span><b>Coming soon</b><p>A leaderboard with your friends is on the way. For now, share your Daily score from its end screen.</p></div>`;
+  } else {
+    const T = LB_TABS[lbState.tab];
+    let list = lbState.note ? `<li class="empty">${esc(lbState.note)}</li>` : "";
+    let mine = "";
+    if (lbState.rows) {
+      const all = lbState.rows.map(x => ({ d: x, v: T.val(x) })).filter(x => x.v > (lbState.tab === "chain" ? 1 : 0)).sort((a, b) => b.v - a.v);
+      const myRank = all.findIndex(x => x.d.id === lbState.myId);
+      mine = myRank >= 0 ? `<p class="myrank">You're <b>#${myRank + 1}</b> of ${all.length}</p>` : "";
+      const av = x => Number.isInteger(x.av) && x.av >= 0 && x.av < AVATARS.length ? AVATARS[x.av] : "🙂";
+      list = all.length ? all.slice(0, 25).map((x, i) => `<li class="${x.d.id === lbState.myId ? "mrow" : ""}"><span class="rk">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="nm"><em>${av(x.d)}</em>${esc(String(x.d.nick || "Player").slice(0, 14))}</span><span class="v">${esc(T.show(x.v, x.d))}</span></li>`).join("")
+        : `<li class="empty">No scores here yet. Finish a game to post yours.</li>`;
+    }
+    body = `<div class="lbtabs">${Object.entries(LB_TABS).map(([k, t]) => `<button type="button" data-act="lbtab" data-v="${k}" aria-pressed="${lbState.tab === k}">${t.label}</button>`).join("")}</div>
+      ${lbState.tab === "score" ? `<div class="lbpace">${Object.keys(PACES).map(k => `<button type="button" data-act="lbpace" data-v="${k}" aria-pressed="${lbState.pace === k}">Solo · ${cap(k)}</button>`).join("")}</div>` : ""}
+      ${mine}<ol class="lb">${list}</ol>
+      <div class="lbnote">${lbReadOnly ? "You can view the leaderboard, but this account can't post to it. Ask whoever shared the game to give you Contributor access." : "Your bests post here with your profile when you finish a game."}</div>`;
   }
-  overlay(`<h2>Stats &amp; leaderboard</h2>
-    <div class="sub">Your bests on this device</div>
-    <div class="mystats">
-      <span>Solo (${esc(pace)}) <b>${s.soloBest[pace] || "–"}</b></span><span>Longest <b>${s.longest ? esc(s.longest.toUpperCase()) : "–"}</b></span>
-      <span>Best combo <b>×${s.bestChain}</b></span><span>Wins <b>${wins}</b> of ${s.played.easy + s.played.normal + s.played.hard + s.played.online}</span>
-    </div>
-    <div class="lbtabs">${Object.entries(LB_TABS).map(([k, t]) => `<button type="button" data-act="lbtab" data-v="${k}" aria-pressed="${lbState.tab === k}">${t.label}</button>`).join("")}</div>
-    ${lbState.tab === "score" ? `<div class="lbpace">${Object.keys(PACES).map(k => `<button type="button" data-act="lbpace" data-v="${k}" aria-pressed="${lbState.pace === k}">${cap(k)} rows</button>`).join("")}</div>` : ""}
-    <ol class="lb">${list}</ol>
-    <div class="lbnote">${lbReadOnly ? "You can view the leaderboard, but this account can't post to it. Ask whoever shared the game to give you Contributor access." : `Your bests post here as “${esc(myName || "Player")}” when you finish a game.`}</div>
-    <div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`);
+  overlay(`<h2>Stats</h2>${head}${body}<div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`, "statsp");
 }
 
 // Size the board to the screen: on a phone it fills the space between the top
