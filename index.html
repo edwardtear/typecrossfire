@@ -1783,6 +1783,11 @@ const HERO = (() => {
 // Later runs that day are practice.
 // ---------------------------------------------------------------------------
 const DAILY_MS = 180000, DAILY_PACE = "normal", DAILY_START = Date.UTC(2026, 11, 14);
+// Daily runs are recorded so the leaderboard server can replay them and check the
+// score: a word is [time, square, square, ...] (square = row * 8 + col), a junk drip is 0.
+// Drips follow a fixed clock (dailyGap), so the server knows when each one was due.
+let dailyLog = null, dailyNextDrip = 0;
+const dailyGap = ms => { const [a, z, k] = PACES[DAILY_PACE]; return Math.max(z, a - (ms / 1000) * k); };
 const PLAY_URL = "https://edwardtear.github.io/typecrossfire/";
 const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
 let dailyOfficial = false;
@@ -1823,6 +1828,7 @@ function startDaily() {
   dailyOfficial = !d[t.key];
   newBoard(t.seed);
   me.dailyKey = t.key; me.dailyN = t.n;
+  dailyLog = []; dailyNextDrip = dailyGap(0);
   if (dailyOfficial) dailySave(false);
   renderOpp(null);
   document.body.classList.add("dailyrun");
@@ -1833,7 +1839,7 @@ function startDaily() {
 function dailySave(done) {
   if (mode !== "daily" || !dailyOfficial || !me.dailyKey) return;
   const d = loadDaily();
-  d[me.dailyKey] = { n: me.dailyN, score: me.score, words: me.cleared, longest: me.longest, combo: me.bestChain, done: !!done };
+  d[me.dailyKey] = { n: me.dailyN, score: me.score, words: me.cleared, longest: me.longest, combo: me.bestChain, done: !!done, log: dailyLog || [] };
   saveDaily(d);
 }
 const dailyLeft = () => Math.max(0, DAILY_MS - elapsed());
@@ -2187,7 +2193,7 @@ function clearView() {
 function newBoard(seed) { clearView(); document.body.classList.remove("dailyrun"); $("level").classList.remove("urgent"); me = new Board(seed, relaxed); }
 function startPlaying() {
   phase = "playing";
-  playStart = performance.now();
+  playStart = Math.round(performance.now());   // whole ms, so the Daily replay check sees exactly the same times
   rowTimer = 0;
   overlay(null);
   render();
@@ -2275,7 +2281,9 @@ function submit() {
   const pos = me.posOf();
   for (const t of path) t._at = pos.get(t);
   const rects = path.map(t => tileEls.get(t.id)?.getBoundingClientRect());
-  const res = me.clear(w, path, performance.now());
+  let now = performance.now();
+  if (mode === "daily") { const t = Math.round(elapsed()); now = playStart + t; dailyLog?.push([t, ...path.map(x => x._at[0] * COLS + x._at[1])]); }
+  const res = me.clear(w, path, now);
   typed = "";
   dailySave(false);
 
@@ -2382,8 +2390,12 @@ function tick(now) {
   if (phase === "playing") {
     if (mode === "tutorial") tutTick(now);
     else {
-      rowTimer += dt;
-      if (rowTimer >= rowInterval()) { rowTimer = 0; dripAll(); }
+      if (mode === "daily") {
+        while (phase === "playing" && elapsed() >= dailyNextDrip && elapsed() < DAILY_MS) { dailyLog?.push(0); dailyNextDrip += dailyGap(dailyNextDrip); dripAll(); }
+      } else {
+        rowTimer += dt;
+        if (rowTimer >= rowInterval()) { rowTimer = 0; dripAll(); }
+      }
       if (phase === "playing") onJunk(me.landJunk(now), false);
     }
     if (mode === "daily" && phase === "playing") {
@@ -2600,7 +2612,7 @@ function pauseGame() {
 }
 function resumeGame() {
   if (phase !== "paused") return;
-  const d = performance.now() - pausedAt;
+  const d = Math.round(performance.now() - pausedAt);
   const shift = b => {
     if (!b) return;
     if (b.landAt) b.landAt += d;
@@ -2749,7 +2761,7 @@ async function myId() {
 // One document per player, players/<their id>: their best numbers, merged
 // with what is already stored so a second device never lowers them.
 // Today's official Daily score, if played.
-function myDaily() { const t = today(), d = loadDaily()[t.key]; return d ? { dailyN: t.n, dailyScore: num(d.score, 1e9) } : { dailyN: 0, dailyScore: 0 }; }
+function myDaily() { const t = today(), d = loadDaily()[t.key]; return d ? { dailyN: t.n, dailyScore: num(d.score, 1e9), log: Array.isArray(d.log) ? d.log : null } : { dailyN: 0, dailyScore: 0, log: null }; }
 // Web: the leaderboard lives on a small Netlify function. Each browser gets a
 // public id and a secret key, so only you can change your row.
 const LB_API = "https://typecrossfire.netlify.app/api/lb";
@@ -2778,7 +2790,8 @@ function postBests(s) {
     const body = { ...me2, nick: (myName || "Player").slice(0, 14), av: myAvatar,
       soloSlow: s.soloBest.slow, soloNormal: s.soloBest.normal, soloFast: s.soloBest.fast,
       longest: s.longest.length >= 2 ? s.longest : "", bestChain: s.bestChain,
-      winsEasy: s.wins.easy, winsNormal: s.wins.normal, winsHard: s.wins.hard, winsOnline: s.wins.online, ...myDaily() };
+      winsEasy: s.wins.easy, winsNormal: s.wins.normal, winsHard: s.wins.hard, winsOnline: s.wins.online };
+    const dl = myDaily(); if (dl.log) { body.dailyN = dl.dailyN; body.dailyLog = dl.log; }   // the server replays the run for the real score
     lbWrite = lbWrite.then(() => fetch(LB_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }))
       .then(r => { if (r.ok) localStorage.setItem("tc-lbposted", "1"); }).catch(() => {});
     return;
@@ -2802,7 +2815,7 @@ function postBests(s) {
       winsNormal: Math.max(s.wins.normal, n(cur.winsNormal)),
       winsHard: Math.max(s.wins.hard, n(cur.winsHard)),
       winsOnline: Math.max(s.wins.online, n(cur.winsOnline)),
-      ...(() => { const dl = myDaily(); return dl.dailyN >= n(cur.dailyN) ? dl : { dailyN: n(cur.dailyN), dailyScore: n(cur.dailyScore) }; })(),
+      ...(() => { const dl = myDaily(); return dl.dailyN >= n(cur.dailyN) ? { dailyN: dl.dailyN, dailyScore: dl.dailyScore } : { dailyN: n(cur.dailyN), dailyScore: n(cur.dailyScore) }; })(),
     };
     next.wins = next.winsEasy + next.winsNormal + next.winsHard + next.winsOnline;
     if (Object.keys(next).some(k => next[k] !== cur[k])) await ref.set(next);
@@ -2885,7 +2898,7 @@ function renderBoard() {
     body = `<div class="lbtabs">${Object.entries(LB_TABS).map(([k, t]) => `<button type="button" data-act="lbtab" data-v="${k}" aria-pressed="${lbState.tab === k}">${t.label}</button>`).join("")}</div>
       ${lbState.tab === "score" ? `<div class="lbpace">${Object.keys(PACES).map(k => `<button type="button" data-act="lbpace" data-v="${k}" aria-pressed="${lbState.pace === k}">Solo · ${cap(k)}</button>`).join("")}</div>` : ""}
       ${mine}<ol class="lb">${list}</ol>
-      <div class="lbnote">${window.TC_WEB ? (lbHidden() ? `You're hidden from the leaderboard. <button type="button" class="linkbtn" data-act="lbshow">Show me</button>` : `Everyone playing the web version shows here, with your profile name and avatar. <button type="button" class="linkbtn" data-act="lbhide">Hide me</button>`) : lbReadOnly ? "You can view the leaderboard, but this account can't post to it. Ask whoever shared the game to give you Contributor access." : "Your bests post here with your profile when you finish a game."}</div>`;
+      <div class="lbnote">${window.TC_WEB && lbState.tab === "daily" ? "✓ Daily scores are checked: the server replays your run on the same board. Your first run each day counts.<br>" : ""}${window.TC_WEB ? (lbHidden() ? `You're hidden from the leaderboard. <button type="button" class="linkbtn" data-act="lbshow">Show me</button>` : `Everyone playing the web version shows here, with your profile name and avatar. <button type="button" class="linkbtn" data-act="lbhide">Hide me</button>`) : lbReadOnly ? "You can view the leaderboard, but this account can't post to it. Ask whoever shared the game to give you Contributor access." : "Your bests post here with your profile when you finish a game."}</div>`;
   }
   overlay(`<h2>Stats</h2>${head}${body}<div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`, "statsp");
 }

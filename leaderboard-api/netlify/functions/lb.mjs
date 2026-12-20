@@ -6,6 +6,7 @@
 // The first save stores a hash of the key; later saves must match it,
 // so nobody else can overwrite your row.
 import { getStore } from "@netlify/blobs";
+import { replayDaily } from "../../lib/replay.mjs";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +19,7 @@ const json = (body, status = 200, extra = {}) =>
 const DAILY_START = Date.UTC(2026, 11, 14);
 const num = (v, max) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), max) : 0);
 const PUBLIC = ["nick", "av", "soloSlow", "soloNormal", "soloFast", "longest", "longestLen", "bestChain",
-  "winsEasy", "winsNormal", "winsHard", "winsOnline", "wins", "dailyN", "dailyScore", "t"];
+  "winsEasy", "winsNormal", "winsHard", "winsOnline", "wins", "dailyN", "dailyScore", "dailyWords", "t"];
 
 async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -27,13 +28,11 @@ async function sha(s) {
 function clean(b) {
   const nick = String(b.nick ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 14) || "Player";
   const longest = typeof b.longest === "string" && /^[a-z]{2,12}$/.test(b.longest) ? b.longest : "";
-  const todayN = Math.floor((Date.now() - DAILY_START) / 864e5) + 2; // allow for time zones ahead of UTC
   const r = {
     nick, av: Number.isInteger(b.av) && b.av >= 0 && b.av < 12 ? b.av : 0,
     soloSlow: num(b.soloSlow, 500000), soloNormal: num(b.soloNormal, 500000), soloFast: num(b.soloFast, 500000),
     longest, longestLen: longest.length, bestChain: Math.max(1, num(b.bestChain, 50)),
     winsEasy: num(b.winsEasy, 1e6), winsNormal: num(b.winsNormal, 1e6), winsHard: num(b.winsHard, 1e6), winsOnline: num(b.winsOnline, 1e6),
-    dailyN: num(b.dailyN, todayN), dailyScore: num(b.dailyScore, 100000),
   };
   r.wins = r.winsEasy + r.winsNormal + r.winsHard + r.winsOnline;
   return r;
@@ -57,7 +56,7 @@ export default async (req) => {
 
   if (req.method !== "POST" && req.method !== "DELETE") return json({ error: "method" }, 405);
   let b;
-  try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  try { const text = await req.text(); if (text.length > 64000) throw 0; b = JSON.parse(text); } catch { return json({ error: "bad body" }, 400); }
   if (typeof b?.id !== "string" || !/^[a-z0-9]{12}$/.test(b.id) || typeof b.key !== "string" || !/^[a-z0-9]{24}$/.test(b.key))
     return json({ error: "bad id" }, 400);
 
@@ -71,15 +70,25 @@ export default async (req) => {
   if (cur && Date.now() - (cur.t || 0) < 2000) return json({ error: "slow down" }, 429);
 
   const next = clean(b);
+  // Daily: the score is never taken from the phone. The server replays the run
+  // (every word and junk drip) on the same seeded board and uses its own result.
+  // Each player's first checked run for a day is the one that counts.
+  let dailyError = null;
+  if (cur?.dailyN) { next.dailyN = cur.dailyN; next.dailyScore = cur.dailyScore; next.dailyWords = cur.dailyWords; }
+  const n = b.dailyN, todayN = Math.floor((Date.now() - DAILY_START) / 864e5) + 1;
+  if (Number.isInteger(n) && Array.isArray(b.dailyLog) && n >= todayN - 2 && n <= todayN + 1 && !(cur?.dailyN >= n)) {
+    const r = replayDaily(n, b.dailyLog);
+    if (r.ok) { next.dailyN = n; next.dailyScore = r.score; next.dailyWords = r.words; }
+    else dailyError = r.reason;
+  }
   if (cur) { // never lower a best
     for (const k of ["soloSlow", "soloNormal", "soloFast", "bestChain", "winsEasy", "winsNormal", "winsHard", "winsOnline"]) next[k] = Math.max(next[k], num(cur[k], 1e9));
     if ((cur.longestLen || 0) > next.longestLen) { next.longest = cur.longest; next.longestLen = cur.longestLen; }
-    if (cur.dailyN > next.dailyN || (cur.dailyN === next.dailyN && cur.dailyScore > next.dailyScore)) { next.dailyN = cur.dailyN; next.dailyScore = cur.dailyScore; }
     next.wins = next.winsEasy + next.winsNormal + next.winsHard + next.winsOnline;
   }
   next.keyHash = keyHash; next.t = Date.now();
   await store.setJSON(b.id, next);
-  return json({ ok: true });
+  return json({ ok: true, dailyScore: next.dailyN === n ? next.dailyScore : undefined, dailyError });
 };
 
 export const config = { path: "/api/lb" };
