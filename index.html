@@ -400,6 +400,40 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
   .daily { padding: 6px 12px; } .dcal { width: 32px; height: 32px; grid-template-rows: 11px 1fr; } .dcal em { font-size: 8px; line-height: 11px; } .dcal b { font-size: 15px; line-height: 21px; }
   .dtx { display: flex; align-items: baseline; gap: 8px; } .dtx small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+/* title screen: a page of its own, not a box over the game */
+.overlay.titlebg { background: radial-gradient(120% 70% at 50% 0%, #2b46e0 0%, #1430b8 45%, #0b1a7a 100%); place-items: stretch center; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.overlay:not(.titlebg) .tdeco { display: none; }
+.tdeco { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.tdeco i { position: absolute; top: 100%; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .22); display: grid; place-items: center; font: calc(var(--s) * .55)/1 var(--display); font-style: normal; background: var(--paper); color: var(--ink); opacity: .09; rotate: var(--r); animation: tfloat var(--d) linear infinite; }
+.tdeco i.y { background: var(--hi); opacity: .14; }
+.tdeco i.j { background: var(--junk); opacity: .35; }
+@keyframes tfloat { from { translate: 0 0; } to { translate: 0 calc(-100vh - 120px); } }
+.titlebg .panel.home { position: relative; background: none; box-shadow: none; width: min(440px, 100%); min-height: 100%; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.titlebg .panel.welcome { position: relative; align-self: center; }
+.tbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tprof { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px 14px 5px 5px; border: 0; border-radius: 999px; background: #0b1a7a99; box-shadow: inset 0 0 0 2px #3a55ea; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.tprof:active { transform: scale(.97); }
+.tav { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); font: 21px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.tnm { display: grid; min-width: 0; line-height: 1.15; }
+.tnm b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tnm small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tsnd { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #0b1a7a99; box-shadow: inset 0 0 0 2px #3a55ea; color: var(--text); cursor: pointer; }
+.tsnd svg { width: 22px; height: 22px; }
+.tsnd[aria-pressed="false"] { color: var(--muted); }
+.tlogo { flex: 1; display: grid; align-content: center; gap: 14px; padding: 8px 0; }
+.titlebg .hero { gap: 4px; }
+.titlebg .hero b { background: none; box-shadow: inset 0 0 0 1.5px #ffffff0c; }
+.titlebg .dtx b { white-space: nowrap; flex: none; }
+.titlebg .dtx small { min-width: 0; }
+.tdeco i:not(.y):not(.j) { opacity: .07; }
+.titlebg .hero i { font-size: clamp(18px, 6vw, 28px); animation: herodrop .5s cubic-bezier(.3,1.4,.5,1) backwards, herowave 7s ease-in-out infinite; animation-delay: calc(var(--i) * 55ms), calc(1.6s + var(--i) * 90ms); }
+@keyframes herowave { 0%, 9%, 100% { translate: 0 0; filter: none; } 4% { translate: 0 -5px; filter: brightness(1.12) drop-shadow(0 0 8px #ffd23f99); } }
+.titlebg .tag { margin: 0 !important; text-align: center; font: 600 16px/1.35 var(--sans); color: #c8d2ff !important; }
+.tplay { display: grid; gap: 10px; }
+.titlebg .extras { margin: 4px 0 0; padding: 10px 0 2px; border-top: 1px solid #ffffff1f; }
+@media (prefers-reduced-motion: reduce) { .tdeco i { animation: none; top: calc(var(--s) * 3); } .titlebg .hero i { animation: none; } }
+@media (max-height: 700px) { .titlebg .tag { display: block; font-size: 14px; } .tlogo { gap: 8px; } }
+@media (max-height: 600px) { .titlebg .tag { display: none; } .tplay { gap: 8px; } .titlebg .panel.home { gap: 8px; } .tav { width: 30px; height: 30px; font-size: 18px; } .tsnd { width: 38px; height: 38px; } }
 .copied { color: #6ff3ff; font-weight: 700; font-size: 14px; margin-top: 6px; min-height: 18px; }
 .newhere span { margin-left: auto; color: var(--hi); font-weight: 800; }
 .btn.playbtn { min-height: 62px; display: grid; place-items: center; gap: 3px; font: 22px/1 var(--display); padding: 10px 16px 12px; }
@@ -1790,15 +1824,17 @@ function oppHit(n) {
 // ---------------------------------------------------------------------------
 function overlay(html, cls = "") {
   $("overlay").hidden = html == null;
-  if (html == null) delete $("overlay").dataset.was;
+  if (html == null) { delete $("overlay").dataset.was; $("overlay").classList.remove("titlebg"); }
   if (html != null) {
     const b = $("ovBody"), title = (html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/) || [])[1] || cls;
     const same = !$("overlay").dataset.was ? false : b.dataset.screen === cls + "|" + title || cls === "count" && b.dataset.cls === "count";
+    const isTitle = /^(home|welcome)$/.test(cls);
+    $("overlay").classList.toggle("titlebg", isTitle); if (isTitle) titleDeco();
     b.className = "panel " + cls; b.innerHTML = html; delete b.dataset.n; b.dataset.cls = cls; b.dataset.screen = cls + "|" + title;
     $("overlay").dataset.was = "1";
     // a quick rise-in each time the screen changes (not on every countdown number)
     if (!same && !reduceMotion) b.animate([{ opacity: 0, transform: "translateY(14px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.3,1.2)" });
-    if (!same) b.querySelectorAll(".menu > *, .modes > *, .extras > *").forEach((el, i) => !reduceMotion && el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 40 + i * 35, easing: "ease-out", fill: "backwards" }));
+    if (!same) b.querySelectorAll(".menu > *, .modes > *, .tplay > *, .extras > *").forEach((el, i) => !reduceMotion && el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 40 + i * 35, easing: "ease-out", fill: "backwards" }));
   }
 }
 // Home screen: the logo is a little crossword (TYPE runs down into CROSSFIRE),
@@ -1993,14 +2029,22 @@ function showWelcome() {
 }
 function showMenu() {
   const s = loadStats(), wins = s.wins.easy + s.wins.normal + s.wins.hard + s.wins.online;
+  const st = dailyStreak(), sub = [s.games ? `${wins} win${wins === 1 ? "" : "s"}` : "Tap to edit", st > 1 ? `🔥 ${st}` : ""].filter(Boolean).join(" · ");
   overlay(`
-    <h1 class="sr">Type Crossfire</h1>
-    <div class="hero" aria-hidden="true">${HERO}</div>
-    ${tutDone() ? `<p class="tag">Find words. Clear them. Bury your rival in junk.</p>` : ""}
-    <button type="button" class="who" data-act="profile">Playing as <span class="whoav">${AVATARS[myAvatar]}</span><b>${esc(myName || "Player")}</b>${s.games ? ` · ${wins} win${wins === 1 ? "" : "s"}` : ""}<span>Edit</span></button>
+    <div class="tbar">
+      <button type="button" class="tprof" data-act="profile" aria-label="Edit profile"><span class="tav">${AVATARS[myAvatar]}</span><span class="tnm"><b>${esc(myName || "Player")}</b><small>${sub}</small></span></button>
+      <button type="button" class="tsnd" data-act="tsnd" aria-pressed="${!sfx.muted}" aria-label="Sound">${sndIcon()}</button>
+    </div>
+    <div class="tlogo">
+      <h1 class="sr">Type Crossfire</h1>
+      <div class="hero" aria-hidden="true">${HERO}</div>
+      <p class="tag">Find words. Clear them.<br>Bury your rival in junk.</p>
+    </div>
+    <div class="tplay">
     ${dailyButton()}
     <button type="button" class="btn playbtn" data-act="solo">Play solo<small>Survive the junk as long as you can</small></button>
     <button type="button" class="btn battlebtn" data-act="battle"><span class="bi" aria-hidden="true">⚔</span><span class="bt"><b>Battle</b><small>vs a bot or a friend</small></span><span class="bgo" aria-hidden="true">→</span></button>
+    </div>
     <nav class="extras">${[
       ["tutorial", "Tutorial", '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'],
       ["rules", "Rules", '<path d="M6 4.5h12v15H6z M9 8.5h6 M9 12h6 M9 15.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'],
@@ -2008,6 +2052,21 @@ function showMenu() {
       ["settings", "Settings", '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'],
     ].map(([act, label, icon], i) => `<button type="button" data-act="${act}" class="xt"><span class="sq"><em>${i + 1}</em><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><span class="lb">${label}</span></button>`).join("")}</nav>`, "home");
   updateNetStatus();
+}
+const sndIcon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${sfx.muted
+  ? '<path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
+  : '<path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'}</svg>`;
+// Floating letter tiles behind the title screen (decoration only).
+function titleDeco() {
+  const ov = $("overlay");
+  if (ov.querySelector(".tdeco")) return;
+  const d = document.createElement("div"); d.className = "tdeco"; d.setAttribute("aria-hidden", "true");
+  const L = "WORDSJUNKCOMBOLETTERFIRE";
+  d.innerHTML = Array.from({ length: 16 }, (_, i) => {
+    const x = i % 2 ? 84 + (i * 7) % 13 : (i * 7) % 12 - 2, s = 26 + (i * 13) % 30, dur = 18 + (i * 7) % 14, del = -((i * 5.3) % dur), r = (i % 2 ? 1 : -1) * (8 + i % 4 * 5);
+    return `<i class="${i % 5 === 3 ? "j" : i % 7 === 2 ? "y" : ""}" style="left:${x}%;--s:${s}px;--d:${dur}s;--r:${r}deg;animation-delay:${del.toFixed(1)}s">${i % 5 === 3 ? "" : L[i % L.length]}</i>`;
+  }).join("");
+  ov.prepend(d);
 }
 function showSettings() {
   overlay(`<h2>Settings</h2>
@@ -2175,6 +2234,7 @@ $("overlay").addEventListener("click", e => {
   else if (act === "emo") sendEmoji(+btn.dataset.i);
   else if (act === "ready") toggleReady();
   else if (act === "profile") showProfile();
+  else if (act === "tsnd") { sfx.wake(); sfx.toggle(); showSound(); btn.setAttribute("aria-pressed", String(!sfx.muted)); btn.innerHTML = sndIcon(); }
   else if (act === "profstats") showProfile({ run: showBoard, stats: true });
   else if (act === "battle") showBattle();
   else if (act === "sndtoggle") { sfx.toggle(); showSound(); btn.textContent = sfx.muted ? "🔇 Sound: Off" : "🔊 Sound: On"; }
