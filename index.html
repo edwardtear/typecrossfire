@@ -648,6 +648,42 @@ body.paused .tile { animation-play-state: paused !important; }
 @keyframes hpshake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 .hpinc { position: absolute; bottom: 0; right: 6px; height: var(--trk, 16px); display: flex; align-items: center; font: 800 10px/1 var(--sans); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; pointer-events: none; }
 .hp.them .hpinc { left: 6px; right: auto; }
+/* 2v2 */
+.hpbar.team { align-items: center; }
+.tside { display: grid; gap: 5px; min-width: 0; }
+.tb { appearance: none; border: 0; background: none; color: inherit; font: inherit; padding: 0; text-align: left; cursor: default; border-radius: 6px; }
+.tb.them { cursor: pointer; }
+.tb.them .hpn { flex-direction: row-reverse; }
+.tb:not(.mine) .track { height: 10px; }
+.tb:not(.mine) .hpn { font-size: 12px; }
+.tb:not(.mine) .hpn span { font-size: 13px; }
+.tb:not(.mine) .hpinc { height: 10px; font-size: 9px; }
+.tb.aim .hpn b::before { content: "🎯 "; }
+.tb.locked .track { box-shadow: inset 0 0 0 2px #0a124f, 0 0 0 2px var(--hi); }
+.tb.down .track { box-shadow: inset 0 0 0 2px #0a124f, 0 0 0 2px var(--fire); animation: lowhp .6s ease-in-out infinite; }
+.tb.down .hpn b, .tb.gone .hpn b { opacity: .6; }
+.tb.gone { opacity: .45; }
+.tb .hpinc { font-size: 10px; }
+.tvs { display: grid; justify-items: center; gap: 2px; }
+.tvs small { font: 11px/1 var(--display); color: var(--chain, #6ff3ff); white-space: nowrap; min-height: 11px; }
+body.tdown #board { filter: grayscale(.85) brightness(.7); }
+.tvsline { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 4px 0 6px; }
+.tvsline > div { display: grid; gap: 4px; font-weight: 700; }
+.tvsline > div:last-child { text-align: right; }
+.tvsline b { font: 22px/1 var(--display); color: var(--hi); }
+.tteams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.tteams h3 { margin: 0 0 4px; font: 14px/1 var(--display); }
+.tteams .plist { margin: 0; }
+.tteams .plist li { flex-wrap: wrap; position: relative; padding-right: 30px; }
+.tteams .plist li.botseat { opacity: .75; }
+.tteams .swap { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 26px; height: 26px; border: 0; border-radius: 8px; background: rgba(255,255,255,.12); color: var(--text); font: 800 14px/1 var(--sans); cursor: pointer; }
+.tlvl { margin: 4px 0 2px; }
+.tstats tr.us td:first-child { color: var(--text); font-weight: 700; }
+.tstats tr.tme td { color: var(--hi); }
+.tstats th:first-child { width: 40%; }
+.lvls.t2 + .btn { width: 100%; margin-top: 8px; }
+.btn.tnew { display: grid; gap: 3px; place-items: center; }
+.btn.tnew small { font: 500 11px/1.15 var(--sans); color: var(--muted); }
 .vs { font: 20px/1 var(--display); color: var(--hi); text-shadow: 0 2px 0 #0b1670; padding-bottom: 1px; }
 .dmg { position: fixed; z-index: 60; pointer-events: none; font: 26px/1 var(--display); color: var(--fire); text-shadow: 0 3px 0 #0b1670, 0 0 12px #000a; translate: -50% -50%; white-space: nowrap; }
 .dmg.heal { color: #9dffb0; font-size: 20px; }
@@ -1325,7 +1361,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const cssNum = v => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v));
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const elapsed = () => pausedElapsed ?? (performance.now() - playStart);
-const versus = () => mode === "bot" || mode === "online";
+const versus = () => mode === "bot" || mode === "online" || mode === "team";
 const fmt = (b, r) => [b ? `${b} junk` : "", r ? `${r} row${r === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ");
 
 // ---------------------------------------------------------------------------
@@ -1695,6 +1731,8 @@ function hpView(now) {
   const show = mode !== "tutorial" && mode !== "menu" && phase !== "menu" && phase !== "lobby";
   if (bar.hidden === show) { bar.hidden = !show; requestAnimationFrame(layout); }
   if (!show) { hpState.me = hpState.opp = null; return; }
+  if (mode === "team" && team) { teamHud(true); teamHudView(now); return; }
+  teamHud(false);
   bar.classList.toggle("solo", !versus());
   const meHp = hpOf(me);
   $("hpMeName").textContent = versus() ? `${AVATARS[myAvatar]} ${myName || "You"}` : "Your HP";
@@ -1928,6 +1966,12 @@ function showBattle() {
         `<button class="btn alt" data-act="bot" data-lvl="${k}">${cap(k)}<small>${d}</small></button>`).join("")}</div>
     </section>
     <section class="mcard">
+      <h3>2v2 <span class="netstatus">Team up: cover, revive, team combos</span></h3>
+      <div class="lvls t2">${[["easy", "With bots"], ["normal", "With bots"], ["hard", "With bots"]].map(([k, d]) =>
+        `<button class="btn alt" data-act="team" data-lvl="${k}">${cap(k)}<small>${d}</small></button>`).join("")}</div>
+      <button class="btn alt online tnew" data-act="tcreate" disabled>New 2v2 match<small>Up to 4 friends · bots fill empty seats</small></button>
+    </section>
+    <section class="mcard">
       <h3>Vs a friend <span class="netstatus" id="netStatus"></span></h3>
       <button class="btn online bignew" data-act="create" disabled>New match<small>Get a link to send a friend</small></button>
       <div class="joinrow"><input id="codeIn" class="online" maxlength="4" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" aria-label="Match code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
@@ -2095,6 +2139,14 @@ function showEnd(title, line, official) {
   else buttons = `${rematchBtnHTML()}<button class="btn alt" data-act="leave">Leave match</button>`;
   const cls = title === "You win" ? "win" : title === "You lose" ? "lose" : "";
   if (!me.recorded) { me.recorded = true; me.bests = recordGame(title); if (me.bests.length && title !== "You win") setTimeout(() => confetti(60), 250); }
+  if (mode === "team") {
+    const cls2 = title === "Your team wins" ? "win" : title === "Your team loses" ? "lose" : "";
+    overlay(`<h2 class="${cls2}">${esc(title)}</h2><p>${line}</p>${teamEndHTML()}
+      ${(me.bests || []).map(b => `<span class="newbest">★ New best: ${esc(b)}</span>`).join("")}
+      ${teamRematchStatusHTML()}
+      <div class="menu">${teamRematchBtnHTML()}<button class="btn alt" data-act="${team.online ? "leave" : "menu"}">${team.online ? "Leave match" : "Menu"}</button></div>${missedHTML()}`);
+    return;
+  }
   const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   if (versus() && !me.emoReset) { me.emoReset = true; emoSent = 0; if (mode === "bot") setTimeout(() => botEmoji(-1), 1500); }
   const stats = stat("Longest", me.longest ? esc(me.longest.toUpperCase()) : "–")
@@ -2131,6 +2183,10 @@ $("overlay").addEventListener("click", e => {
   else if (act === "invite") shareInvite(false);
   else if (act === "copycode") shareInvite(true);
   else if (act === "bot") startBot(btn.dataset.lvl);
+  else if (act === "team") startTeamBots(btn.dataset.lvl);
+  else if (act === "tcreate") createTeamMatch();
+  else if (act === "tswap") teamSwap(+btn.dataset.s);
+  else if (act === "tlvl") { if (role === "host" && team) { team.level = btn.dataset.v; publish(true); teamLobby(); } }
   else if (act === "menu") toMenu();
   else if (act === "create") createMatch();
   else if (act === "join") joinMatch(($("codeIn")?.value || "").trim());
@@ -2266,6 +2322,7 @@ function dripAll() {
 }
 
 function submit() {
+  if (mode === "team" && myActor()?.down) return;
   const w = typed;
   if (w.length < MIN_LEN) { say(`Words need ${MIN_LEN}+ letters.`, "var(--bad)"); wobble(); sfx.bad(); return; }
   const cp = curPath();
@@ -2303,7 +2360,21 @@ function submit() {
   if (res.freed.length) sfx.free();
 
   let note = `+${res.gained} ${w.toUpperCase()}`;
-  if (versus()) {
+  if (mode === "team") {
+    const out = teamAfterClear(myActor(), res, w, now), parts = [];
+    if (out.bonus) { note = `+${res.gained + out.bonus} ${w.toUpperCase()}`; burst(`TEAM ×${(1 + 0.25 * (Math.min(out.streak, 5) - 1)).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")}`, "cross"); }
+    if (res.blocked.b || res.blocked.r) parts.push("blocked " + fmt(res.blocked.b, res.blocked.r));
+    if (out.cover) parts.push(`covered ${out.cover} for ${esc(teamSeatName(team.my ^ 1))}`);
+    if (out.b || out.r) {
+      parts.push(`sent ${fmt(out.b, out.r)} to ${esc(seatView(out.target).name)}`);
+      sfx.send(); const n = out.b + out.r * 4, el = document.querySelector(`#hpbar .tb[data-seat="${out.target}"]`);
+      missiles($("well"), el, n, false, () => { if (el) { el.classList.remove("hit"); el.offsetWidth; el.classList.add("hit"); } });
+      if (n >= 6) { burst(`CRITICAL! −${n}`, "praise p4"); screenGlow("#ffe14d88"); shakeScreen(5); }
+    }
+    if (out.revive) { burst(`💚 Reviving ${esc(teamSeatName(team.my ^ 1))}!`, "go"); }
+    if (parts.length) note += " · " + parts.join(", ");
+    publish(true);
+  } else if (versus()) {
     const parts = [];
     if (res.blocked.b || res.blocked.r) parts.push("blocked " + fmt(res.blocked.b, res.blocked.r));
     if (res.sent.b || res.sent.r) parts.push("sent " + fmt(res.sent.b, res.sent.r));
@@ -2357,6 +2428,7 @@ function flashItem(B) {
   for (const row of B.grid) for (const t of row) if (t?.item && !t._shown) { t._shown = true; const el = tileEls.get(t.id); if (el) { el.classList.remove("newitem"); el.offsetWidth; el.classList.add("newitem"); } }
 }
 function lose() {
+  if (mode === "team") { teamDown(myActor(), performance.now()); return; }
   phase = "over"; me.lost = true; pausedElapsed = elapsed();
   shakeScreen(12); sfx.lose(); buzz(200); burst(versus() ? "K.O." : "GAME OVER", "ko");
   render(); crumble();
@@ -2380,6 +2452,9 @@ function tick(now) {
   if (phase === "countdown") {
     const left = Math.ceil((countdownEnd - now) / 1000);
     if (left <= 0) { sfx.go(); startPlaying(); burst("GO!", "go"); }
+    else if (mode === "team" && $("ovBody").dataset.n !== String(left)) {
+      overlay(teamCountdownHTML(left), "count"); $("ovBody").dataset.n = left; sfx.beep(false);
+    }
     else if ($("ovBody").dataset.n !== String(left)) {
       const vs = mode === "bot" ? `the ${bot.level} bot` : esc(oppName(findOpp()));
       overlay(`<p>vs <b>${vs}</b></p><div class="big">${left}</div><p>Same letters for both of you. Get ready.</p>${mode === "bot" ? `<p class="hint">Items on: 🛡 Shield · ⭐ Gold · 💣 Bomb. Earn them with long words.</p>` : ""}`, "count");
@@ -2390,13 +2465,17 @@ function tick(now) {
   if (phase === "playing") {
     if (mode === "tutorial") tutTick(now);
     else {
-      if (mode === "daily") {
+      if (mode === "team") {
+        rowTimer += dt;
+        if (rowTimer >= rowInterval()) { rowTimer = 0; teamDrip(); }
+        if (phase === "playing") teamTick(now);
+      } else if (mode === "daily") {
         while (phase === "playing" && elapsed() >= dailyNextDrip && elapsed() < DAILY_MS) { dailyLog?.push(0); dailyNextDrip += dailyGap(dailyNextDrip); dripAll(); }
       } else {
         rowTimer += dt;
         if (rowTimer >= rowInterval()) { rowTimer = 0; dripAll(); }
       }
-      if (phase === "playing") onJunk(me.landJunk(now), false);
+      if (phase === "playing" && mode !== "team") onJunk(me.landJunk(now), false);
     }
     if (mode === "daily" && phase === "playing") {
       const left = dailyLeft(), lv = $("level"), sec = Math.ceil(left / 1000);
@@ -2426,11 +2505,13 @@ function handleKey(key) {
   if (key === " " && canPause()) { pauseGame(); return true; }
   if (phase !== "playing") {
     if (key === "Enter" && phase === "over") {
-      if (mode === "daily") startDaily(); else if (mode === "solo") startSolo(); else if (mode === "bot") startBot(bot.level); else rematch();
+      if (mode === "daily") startDaily(); else if (mode === "solo") startSolo(); else if (mode === "bot") startBot(bot.level);
+      else if (mode === "team" && !team.online) startTeamBots(team.level); else rematch();
       return true;
     }
     return false;
   }
+  if (mode === "team" && myActor()?.down) return false;
   if (/^[a-zA-Z]$/.test(key)) {
     if (typed.length < MAX_LEN) { typed += key.toLowerCase(); sfx.key(); }
     if (typed.length < MIN_LEN) say("");
@@ -2466,7 +2547,7 @@ function tileAtPoint(e, strict) {
   return me.grid[r][c] || null;
 }
 boardEl.addEventListener("pointerdown", e => {
-  if (phase !== "playing" || e.button > 0) return;
+  if (phase !== "playing" || e.button > 0 || (mode === "team" && myActor()?.down)) return;
   const t = tileAtPoint(e, false);
   if (!t || t.junk) return;
   e.preventDefault(); sfx.wake();
@@ -2597,7 +2678,7 @@ function musicTick(now) {
 // Every deadline in the game is a timestamp, so resuming shifts them all
 // forward by however long the pause lasted.
 let pausedAt = 0;
-const canPause = () => phase === "playing" && (mode === "solo" || mode === "bot" || mode === "daily");
+const canPause = () => phase === "playing" && (mode === "solo" || mode === "bot" || mode === "daily" || (mode === "team" && !team?.online));
 function pauseGame() {
   if (!canPause()) return;
   pausedAt = performance.now();
@@ -2622,6 +2703,10 @@ function resumeGame() {
   shift(me);
   playStart += d;
   if (bot) { shift(bot.board); bot.nextAt += d; if (bot.typing) bot.typing.nextAt += d; }
+  if (mode === "team" && team) {
+    for (const a of Object.values(team.actors)) { if (a.bot) { shift(a.B); a.nextAt += d; if (a.typing) a.typing.nextAt += d; } if (a.until) a.until += d; }
+    team.last = team.last.map(t => t + d);
+  }
   pausedElapsed = null;
   phase = "playing";
   document.body.classList.remove("paused");
@@ -2720,7 +2805,7 @@ $("coachSkip").addEventListener("click", () => { $("coachSkip").blur(); tutFinis
 // ---------------------------------------------------------------------------
 // Personal bests (kept on this device) and the shared leaderboard (db).
 // ---------------------------------------------------------------------------
-const LEVELS = ["easy", "normal", "hard", "online"];
+const LEVELS = ["easy", "normal", "hard", "online", "team"];
 function loadStats() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem("tc-stats")) || {}; } catch {}
@@ -2742,9 +2827,9 @@ function recordGame(title) {
   if (me.longest.length > s.longest.length) { if (s.longest) news.push("longest word"); s.longest = me.longest; }
   if (me.bestChain > s.bestChain) { news.push("combo"); s.bestChain = me.bestChain; }
   if (versus()) {
-    const k = mode === "bot" ? bot.level : "online";
+    const k = mode === "bot" ? bot.level : mode === "team" ? "team" : "online";
     s.played[k]++;
-    if (title === "You win") s.wins[k]++;
+    if (title === "You win" || title === "Your team wins") s.wins[k]++;
   }
   try { localStorage.setItem("tc-stats", JSON.stringify(s)); } catch {}
   postBests(s);
@@ -2872,7 +2957,7 @@ function renderBoard() {
   if (tab === "mine") {
     const days = Object.values(d), dBest = days.reduce((m, x) => Math.max(m, num(x?.score, 1e9)), 0), st = dailyStreak(d);
     const tile = (v, l) => `<div class="stile"><b>${v}</b><span>${l}</span></div>`;
-    const lvl = k => { const w = s.wins[k], pl = s.played[k]; return `<div class="rec"><span>${k === "online" ? "Friends" : cap(k) + " bot"}</span><div class="wl"><i style="width:${pl ? Math.round(100 * w / pl) : 0}%"></i></div><b>${w}–${pl - w}</b></div>`; };
+    const lvl = k => { const w = s.wins[k], pl = s.played[k]; return `<div class="rec"><span>${k === "online" ? "Friends" : k === "team" ? "2v2" : cap(k) + " bot"}</span><div class="wl"><i style="width:${pl ? Math.round(100 * w / pl) : 0}%"></i></div><b>${w}–${pl - w}</b></div>`; };
     body = `<div class="stiles">${tile(played ? Math.round(100 * wins / played) + "%" : "–", "win rate")}${tile(wins, "wins")}${tile(st ? "🔥 " + st : "–", "day streak")}</div>
       <h3 class="sh">Bests</h3>
       <div class="bests">
@@ -2882,7 +2967,7 @@ function renderBoard() {
         <div><span>Solo best</span><b>${Math.max(...Object.values(s.soloBest)) ? Object.keys(PACES).filter(k => s.soloBest[k]).map(k => `${s.soloBest[k].toLocaleString()} <small>${k}</small>`).join(" · ") : "–"}</b></div>
       </div>
       <h3 class="sh">Battle record <small>wins–losses</small></h3>
-      <div class="recs">${["easy", "normal", "hard", "online"].map(lvl).join("")}</div>`;
+      <div class="recs">${["easy", "normal", "hard", "online", "team"].map(lvl).join("")}</div>`;
   } else {
     const T = LB_TABS[lbState.tab];
     let list = lbState.note ? `<li class="empty">${esc(lbState.note)}</li>` : "";
@@ -3095,7 +3180,7 @@ function peerNet() {
   return {
     join(name) {
       return new Promise((resolve, reject) => {
-        let mine = {}, snap = Object.freeze([]), peer = null, meId = "me", closed = false, done = false;
+        let mine = {}, snap = Object.freeze([]), peer = null, meId = "me", closed = false, done = false, anchor = false;
         const fns = new Set(), conns = new Map(), others = new Map(), seen = new Map();
         const peerOf = (id, presence, isMe) => Object.freeze({ peer: id, presence, isMe, sameTab: isMe, kind: "viewer", guest: false, by: null, updatedAt: Date.now() });
         const rebuild = () => {
@@ -3111,26 +3196,40 @@ function peerNet() {
           conns.delete(id); seen.delete(id);
           try { had?.close(); } catch {}
           if (others.delete(id)) rebuild();
+          if (anchor) all({ t: "bye", from: id });
+          // relayed players came through the meeting point: without it they're gone too
+          if (!anchor && id === PREFIX + name) { for (const k of [...others.keys()]) if (!conns.has(k)) others.delete(k); rebuild(); }
           // Lost the player holding the meeting point: try to take it over (or reach their new one).
           if (!closed && id === PREFIX + name && !retry) retry = setTimeout(() => { retry = null; restart(); }, 1500);
         };
         const attach = c => {
-          c.on("open", () => { conns.set(c.peer, c); seen.set(c.peer, Date.now()); send(c, { t: "p", p: mine }); });
+          c.on("open", () => {
+            conns.set(c.peer, c); seen.set(c.peer, Date.now()); send(c, { t: "p", p: mine });
+            if (anchor) others.forEach((p, id) => { if (id !== c.peer && conns.has(id)) send(c, { t: "p", from: id, p }); });
+          });
           c.on("data", m => {
             if (!m || typeof m !== "object") return;
             seen.set(c.peer, Date.now());
-            if (m.t === "p" && m.p && typeof m.p === "object") { others.set(c.peer, m.p); rebuild(); }
-            else if (m.t === "bye") drop(c.peer, c);
+            if (m.t === "p" && m.p && typeof m.p === "object") {
+              // relayed by the meeting point: the update is someone else's
+              const id = typeof m.from === "string" && m.from !== meId ? m.from : m.from === meId ? null : c.peer;
+              if (id) { others.set(id, m.p); rebuild(); }
+              if (!m.from && anchor) conns.forEach((o, oid) => { if (oid !== c.peer) send(o, { t: "p", from: c.peer, p: m.p }); });
+            }
+            else if (m.t === "bye") {
+              if (typeof m.from === "string") { if (others.delete(m.from)) rebuild(); }
+              else drop(c.peer, c);
+            }
           });
           c.on("close", () => drop(c.peer, c));
           c.on("error", () => drop(c.peer, c));
         };
         const start = asAnchor => {
           const p = asAnchor ? new Peer(PREFIX + name, OPTS) : new Peer(OPTS);
-          peer = p;
+          peer = p; anchor = false;
           p.on("open", id => {
             if (peer !== p) return;
-            meId = id;
+            meId = id; anchor = !!asAnchor;
             if (!asAnchor) attach(p.connect(PREFIX + name, { reliable: true, serialization: "json" }));
             rebuild();
             if (!done) { done = true; resolve(api); }
@@ -3256,9 +3355,11 @@ function showLobby() {
     </div>`, "lobby");
 }
 function toggleReady() {
-  if (mode !== "online" || (phase !== "lobby" && phase !== "over")) return;
-  if (phase === "over" && !findOpp()) return;
+  if ((mode !== "online" && mode !== "team") || (phase !== "lobby" && phase !== "over")) return;
+  if (mode === "online" && phase === "over" && !findOpp()) return;
+  if (mode === "team" && !team?.online) return;
   readyN = iAmReady() ? curN : curN + 1;
+  if (mode === "team") { if (phase === "lobby") teamLobby(); else refreshTeamRematch(); publish(true); teamOnRoom(); return; }
   if (phase === "lobby") showLobby(); else refreshRematch();
   publish(true);
   onRoom();
@@ -3298,17 +3399,18 @@ function refreshRematch() {
   if (s) s.outerHTML = rematchStatusHTML();
   if (b) b.outerHTML = rematchBtnHTML();
 }
-async function enterRoom(asRole, c) {
+async function enterRoom(asRole, c, asTeam) {
   if (!net) return;
   c = c.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
   if (c.length !== 4) { const ci = $("codeIn"); if (ci) { ci.focus(); ci.placeholder = "4 letters"; } return; }
   if (room) await leaveMatch(true);
-  role = asRole; code = c; mode = "online"; phase = "lobby"; bot = null;
+  role = asRole; code = c; mode = asTeam ? "team" : "online"; phase = "lobby"; bot = null;
+  team = asTeam ? { online: true, host: true, level: "normal", spec: null, seats: [], my: 0, actors: {} } : null;
   curN = 0; readyN = 0; goObj = null; goSent = 0; oppPeer = null; lastOppName = ""; inviteNote = "";
   clearView();
   me = new Board(null, relaxed);
   me.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-  showLobby();
+  if (asTeam) teamLobby(); else showLobby();
   try {
     room = await net.join("tc-" + code.toLowerCase());
   } catch {
@@ -3331,12 +3433,12 @@ async function leaveMatch(quiet) {
   if (!quiet) toMenu();
 }
 function rematch() {
-  if (mode !== "online" || phase !== "over") return;
+  if ((mode !== "online" && mode !== "team") || phase !== "over") return;
   toggleReady();
 }
 function findOpp() {
   if (!room) return null;
-  const c = room.peers().filter(p => !p.sameTab && p.presence?.app === "tc" && (p.presence.role === "host" || p.presence.role === "guest") && p.presence.role !== role);
+  const c = room.peers().filter(p => !p.sameTab && p.presence?.app === "tc" && p.presence.team !== true && (p.presence.role === "host" || p.presence.role === "guest") && p.presence.role !== role);
   c.sort((a, b) => (a.peer < b.peer ? -1 : 1));
   return c[0] || null;
 }
@@ -3349,6 +3451,11 @@ function beginMatch(go) {
 }
 function onRoom() {
   if (!room) return;
+  if (mode === "team") return teamOnRoom();
+  if (role === "guest" && phase === "lobby" && teamHostPeer()) {   // the code was for a 2v2
+    mode = "team"; team = { online: true, host: false, level: "normal", seats: [], my: 0, actors: {} };
+    return teamOnRoom();
+  }
   const opp = findOpp();
   const p = opp?.presence;
 
@@ -3400,6 +3507,7 @@ function publish(now) {
   pubTimer = setTimeout(() => {
     pubTimer = null;
     if (!room) return;
+    if (mode === "team" && team) { room.presence(teamPresence()).catch(() => {}); return; }
     room.presence({
       app: "tc", role, name: myName, av: myAvatar, ready: readyN, n: curN, phase,
       go: role === "host" ? goObj : null, pace: role === "host" ? pace : undefined,
@@ -3411,9 +3519,496 @@ function publish(now) {
   }, now ? 0 : 80);
 }
 
+// ---------------------------------------------------------------------------
+// 2v2: two teams of two, everyone on their own board with the same letters.
+// Seats 0 and 1 are one team, 2 and 3 the other (your teammate is seat ^ 1).
+// - Your junk alternates between the two rivals; tap a rival's bar to aim at one.
+// - Cover: what's left of your attack after your own incoming junk is cancelled
+//   cancels junk heading to your teammate before it goes to the rivals.
+// - Revive: when a teammate is knocked out, a 6+ letter word within REVIVE_MS
+//   brings them back with REVIVE_HP (once per player per match).
+// - Team combo: words that pass back and forth between teammates within TEAM_MS
+//   build a team streak, worth up to ×2 points.
+// Empty seats are bots. Offline it's you + a bot vs two bots; online the host
+// runs every bot and shares their boards. Attacks travel as running totals per
+// sender and target, like the 1v1 duel, so a dropped update can't lose one.
+// ---------------------------------------------------------------------------
+const TEAM_MS = 4000, REVIVE_MS = 20000, REVIVE_HP = 12, REVIVE_LEN = 6;
+const SEAT_FILL = [2, 1, 3];   // where people who join go: first a rival, then your teammate
+let team = null;
+const teamOf = s => s >> 1;
+const rivalsOf = s => teamOf(s) ? [0, 1] : [2, 3];
+const zeroTx = () => [0, 1, 2, 3].map(() => ({ b: 0, r: 0, c: 0, v: 0 }));
+function makeActor(seat, extra) {
+  return { seat, out: zeroTx(), seen: zeroTx(), target: null, alt: lrnd(2), down: false, gone: false, until: 0, revives: 0,
+    sent: 0, cover: [], ...extra };
+}
+function botActor(seat, level, seed) {
+  return makeActor(seat, { bot: true, level, cfg: BOT_LEVELS[level], B: new Board(seed), nextAt: 0, typing: null, last: "" });
+}
+const myActor = () => team?.actors[team.my];
+function teamSeatName(s) {
+  const st = team.seats[s];
+  if (s === team.my) return myName || "You";
+  if (st.kind === "bot") return `Bot ${s + 1}`;
+  return st.name || "Player";
+}
+
+// What everyone can see about a seat, wherever it is simulated.
+function seatView(s) {
+  const st = team.seats[s], a = team.actors[s];
+  if (a) {
+    const B = a.B;
+    return { name: teamSeatName(s), av: st.kind === "bot" ? "🤖" : AVATARS[myAvatar], hp: hpOf(B), inc: B.incomingB, score: B.score, words: B.cleared,
+      grid: B.gridString(), down: a.down, gone: a.gone, left: a.down ? Math.max(0, a.until - performance.now()) : 0, revives: a.revives,
+      longest: B.longest, best: B.bestChain, sent: a.sent, chain: performance.now() < B.chainUntil ? B.chain : 1, bot: !!a.bot,
+      typing: a.typing ? a.typing.word.slice(0, a.typing.shown) : "" };
+  }
+  const p = remoteOf(s);
+  // not started this match yet (still on the countdown): full health; left the room: out
+  if (!p && remoteHere(s)) return { name: st.kind === "bot" ? `Bot ${s + 1}` : st.name || "Player", av: st.kind === "bot" ? "🤖" : st.av || "🙂", hp: JUNK_LIMIT, inc: 0, score: 0, words: 0, grid: "", down: false, gone: false, left: 0, revives: 0, longest: "", best: 1, sent: 0, chain: 1, bot: st.kind === "bot", typing: "" };
+  if (!p) return { name: st.name || "Player", av: st.kind === "bot" ? "🤖" : st.av || "🙂", hp: 0, inc: 0, score: 0, words: 0, grid: "", down: true, gone: true, left: 0, revives: 1, longest: "", best: 1, sent: 0, chain: 1, bot: st.kind === "bot", missing: true };
+  return { name: st.kind === "bot" ? `Bot ${s + 1}` : (typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 14) : "Player"),
+    av: st.kind === "bot" ? "🤖" : avOf({ presence: p }), hp: num(p.hp ?? JUNK_LIMIT, JUNK_LIMIT), inc: num(p.inc, 999),
+    score: num(p.score, 1e7), words: num(p.words, 1e5), grid: typeof p.grid === "string" ? p.grid : "",
+    down: p.down === true, gone: p.gone === true, left: num(p.left, REVIVE_MS), revives: num(p.revives, 9),
+    longest: typeof p.longest === "string" && /^[a-z]{0,12}$/.test(p.longest) ? p.longest : "", best: Math.max(1, num(p.best, 99)),
+    sent: num(p.sent, 1e5), chain: Math.max(1, num(p.chain, 99)), bot: st.kind === "bot", typing: "" };
+}
+// The presence that carries a remote seat: that player's own, or the host's for a bot.
+function remoteOf(s) {
+  if (!team.online || !room) return null;
+  const st = team.seats[s];
+  if (st.kind === "bot") { const h = teamHostPeer(); const b = h?.presence?.bots?.[s]; return b && num(h.presence.n, 1e6) === curN ? b : null; }
+  const peer = room.peers().find(p => p.peer === st.peer && !p.sameTab);
+  return peer && num(peer.presence?.n, 1e6) === curN ? peer.presence : null;
+}
+function remoteHere(s) {
+  if (!team.online || !room) return false;
+  const st = team.seats[s];
+  return st.kind === "bot" ? !!teamHostPeer() : room.peers().some(p => p.peer === st.peer && !p.sameTab);
+}
+function txOf(from, to) {
+  const a = team.actors[from];
+  if (a) return a.out[to];
+  const p = remoteOf(from), t = p?.tx?.[to];
+  return Array.isArray(t) ? { b: num(t[0], 1e5), r: num(t[1], 1e4), c: num(t[2], 1e5), v: num(t[3], 99) } : null;
+}
+const seatOut = v => v.down || v.gone;
+const teamAlive = t => [t * 2, t * 2 + 1].some(s => !seatOut(seatView(s)));
+
+// Who your next attack goes to: the rival you aimed at, or the next one in turn.
+function teamTarget(a, peek) {
+  const alive = rivalsOf(a.seat).filter(s => !seatOut(seatView(s)));
+  if (!alive.length) return null;
+  if (a.target != null && alive.includes(a.target)) return a.target;
+  if (peek) return alive[a.alt % alive.length];
+  return alive[a.alt++ % alive.length];
+}
+
+// After a local seat (you or a bot) clears a word: team combo, cover, revive, attack.
+function teamAfterClear(a, res, word, now) {
+  const B = a.B, t = teamOf(a.seat), mate = a.seat ^ 1, mv = seatView(mate);
+  // team combo: a word right after your teammate's grows the streak
+  const handoff = team.lastBy[t] !== a.seat;
+  if (now - team.last[t] <= TEAM_MS) { if (handoff) team.streak[t]++; }
+  else team.streak[t] = 1;
+  team.last[t] = now; team.lastBy[t] = a.seat;
+  const s = team.streak[t];
+  const bonus = s > 1 ? Math.round(res.gained * 0.25 * (Math.min(s, 5) - 1)) : 0;
+  B.score += bonus;
+  let b = res.sent.b, r = res.sent.r, cover = 0, revive = false, target = null;
+  // cover: cancel junk on its way to your teammate
+  a.cover = a.cover.filter(x => now - x.t < 1500);
+  const owed = Math.max(0, mv.inc - a.cover.reduce((n, x) => n + x.c, 0));
+  if (b && owed && !seatOut(mv)) { cover = Math.min(b, owed); b -= cover; a.out[mate].c += cover; a.cover.push({ t: now, c: cover }); }
+  // revive a knocked-out teammate
+  if (word.length >= REVIVE_LEN && mv.down && !mv.gone && mv.revives < 1) { a.out[mate].v++; revive = true; }
+  if (b || r) {
+    target = teamTarget(a);
+    if (target != null) { a.out[target].b += b; a.out[target].r += r; a.sent += b + r * COLS; }
+  }
+  return { bonus, streak: s, cover, revive, target, b, r };
+}
+
+// Running totals in, for each seat simulated here.
+function teamDeliver() {
+  for (const a of Object.values(team.actors)) {
+    for (let from = 0; from < 4; from++) {
+      if (from === a.seat) continue;
+      const tot = txOf(from, a.seat);
+      if (!tot) continue;
+      const seen = a.seen[from], B = a.B;
+      const db = tot.b - seen.b, dr = tot.r - seen.r, dc = tot.c - seen.c, dv = tot.v - seen.v;
+      if (db <= 0 && dr <= 0 && dc <= 0 && dv <= 0) continue;
+      Object.assign(seen, tot);
+      const mine = a.seat === team.my;
+      if (!a.down && !a.gone) {
+        if (db > 0) B.incomingB += Math.min(db, 60);
+        if (dr > 0) B.incomingR += Math.min(dr, 8);
+        if (mine && (db > 0 || dr > 0)) { sfx.send(); incomingFx(4); }
+        if (dc > 0 && B.incomingB) {
+          const n = Math.min(dc, B.incomingB); B.incomingB -= n; if (!B.incomingB) B.landAt = 0;
+          if (mine) { burst(`🛡 ${esc(teamSeatName(from))} covered ${n}!`, "item"); sfx.free(); }
+        }
+      }
+      if (dv > 0 && a.down && !a.gone && a.revives < 1) teamRevive(a, from);
+    }
+  }
+}
+function teamDown(a, now) {
+  if (a.down || a.gone) return;
+  a.down = true;
+  a.B.incomingB = a.B.incomingR = 0; a.B.landAt = 0;
+  const mate = seatView(a.seat ^ 1);
+  a.until = a.revives < 1 && !seatOut(mate) ? now + REVIVE_MS : now;
+  if (a.until <= now) a.gone = true;
+  if (a.seat === team.my) {
+    typed = ""; pick = null; swipe = null;
+    shakeScreen(12); sfx.lose(); buzz(200); burst("K.O.", "ko"); crumble();
+    if (!a.gone) say(`You're down! ${esc(teamSeatName(a.seat ^ 1))} can revive you with a ${REVIVE_LEN}+ letter word.`, "var(--bad)");
+  } else if (a.seat === (team.my ^ 1)) { burst(`🆘 Revive ${esc(teamSeatName(a.seat))}!`, "hit"); say(`${esc(teamSeatName(a.seat))} is down! Clear a ${REVIVE_LEN}+ letter word to revive them.`, "var(--hi)"); }
+  publish(true);
+}
+function teamRevive(a, from) {
+  const B = a.B;
+  const junk = []; B.grid.forEach(row => row.forEach(t => t?.junk && junk.push(t)));
+  while (hpOf(B) < REVIVE_HP && junk.length) junk.splice(lrnd(junk.length), 1)[0].junk = false;
+  B.lost = false; a.down = false; a.revives++; a.until = 0;
+  B.ensureWords();
+  if (!B.wordsOnBoard(MAX_LEN, DICT, 1).length) B.plantWord();
+  if (a.seat === team.my) {
+    sfx.win(); screenGlow("#9dffb088"); burst("REVIVED!", "go");
+    say(`${esc(teamSeatName(from))} revived you! Back in the fight.`, "var(--ok)");
+    render();
+  } else if (from === team.my) { burst(`💚 ${esc(teamSeatName(a.seat))} revived!`, "go"); sfx.chain(3); }
+  publish(true);
+}
+
+// Bots in 2v2: the same brain as the 1v1 bot, playing for their team.
+function teamBotTick(a, now) {
+  const B = a.B, cfg = a.cfg;
+  if (!a.typing && now >= a.nextAt) {
+    const mateDown = (() => { const v = seatView(a.seat ^ 1); return v.down && !v.gone && v.revives < 1; })();
+    let words = B.wordsOnBoard(mateDown ? Math.max(cfg.maxLen, REVIVE_LEN) : cfg.maxLen, SEED_SET);
+    if (cfg.minLen && words.some(w => w.length >= cfg.minLen)) words = words.filter(w => w.length >= cfg.minLen);
+    if (!words.length) { a.nextAt = now + 800; return; }
+    const pos = B.posOf();
+    const scored = words.map(word => {
+      const path = B.findPath(word) || [];
+      let near = 0;
+      for (const t of path) { const [r, c] = pos.get(t); for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (B.grid[r + dr]?.[c + dc]?.junk) near++; }
+      const combo = cfg.comboW && now <= B.chainUntil && word.length >= 3 && path.some(t => now - t.fellAt <= CHAIN_MS);
+      return { word, s: word.length * cfg.lenW + near * cfg.highW + (combo ? cfg.comboW : 0) + (mateDown && word.length >= REVIVE_LEN ? 30 : 0) + Math.random() * 2 };
+    }).sort((x, y) => y.s - x.s);
+    a.typing = { word: scored[lrnd(Math.min(3, scored.length))].word, shown: 0, nextAt: now + cfg.keyMs };
+  }
+  const t = a.typing;
+  if (t && now >= t.nextAt) {
+    t.shown++;
+    t.nextAt = now + cfg.keyMs * (0.7 + Math.random() * 0.6);
+    if (t.shown > t.word.length) {
+      a.typing = null;
+      const path = B.findPath(t.word);
+      if (path) {
+        const res = B.clear(t.word, path, now);
+        const out = teamAfterClear(a, res, t.word, now);
+        a.last = t.word;
+        if (out.revive && (a.seat ^ 1) === team.my) say(`${esc(teamSeatName(a.seat))} is reviving you with ${t.word.toUpperCase()}!`, "var(--ok)");
+        a.nextAt = now + rand(cfg.think);
+        publish();
+      } else a.nextAt = now + 400;
+    }
+  }
+}
+
+function teamTick(now) {
+  teamDeliver();
+  for (const a of Object.values(team.actors)) {
+    if (a.down) { if (!a.gone && now >= a.until) { a.gone = true; publish(true); } else publish(); continue; }
+    if (a.gone) continue;
+    const res = a.B.landJunk(now);
+    if (a.seat === team.my) { if (res) onJunk(res, false); }
+    else if (res?.lost) teamDown(a, now);
+    if (a.bot && !a.down) teamBotTick(a, now);
+  }
+  // remote players' words count toward the team combo too
+  for (let s = 0; s < 4; s++) {
+    if (team.actors[s]) continue;
+    const w = seatView(s).words;
+    if (w > (team.words[s] ?? 0)) {
+      const t = teamOf(s);
+      if (now - team.last[t] <= TEAM_MS) { if (team.lastBy[t] !== s) team.streak[t]++; } else team.streak[t] = 1;
+      team.last[t] = now; team.lastBy[t] = s;
+    }
+    team.words[s] = w;
+  }
+  if (now > (team.oppAt || 0)) { team.oppAt = now + 300; teamOppView(); }
+  if (team.online && team.host && now > (team.pubAt || 0)) { team.pubAt = now + 250; publish(); }   // keep everyone's view of the bots fresh
+  document.body.classList.toggle("tdown", !!myActor()?.down);
+  const us = teamAlive(teamOf(team.my)), them = teamAlive(teamOf(team.my) ^ 1);
+  if (!us || !them) teamEnd(us ? "win" : them ? "lose" : "draw");
+}
+function teamDrip() {
+  for (const a of Object.values(team.actors)) {
+    if (a.down || a.gone) continue;
+    const res = a.B.junkify(1);
+    if (a.seat === team.my) onJunk(res, true);
+    else if (res.lost) teamDown(a, performance.now());
+  }
+}
+
+// Starting a 2v2.
+function teamSeatsOffline() {
+  return [{ kind: "me" }, { kind: "bot" }, { kind: "bot" }, { kind: "bot" }];
+}
+function startTeamBots(level) {
+  if (room) leaveMatch(true);
+  level = BOT_LEVELS[level] ? level : "normal";
+  team = { online: false, host: true, my: 0, level, seats: teamSeatsOffline() };
+  beginTeam({ seed: (Math.random() * 2 ** 32) >>> 0, pace, n: 1 });
+}
+function beginTeam(go) {
+  mode = "team"; bot = null;
+  matchPace = PACES[go.pace] ? go.pace : "normal";
+  newBoard(go.seed);
+  team.actors = {}; team.last = [0, 0]; team.lastBy = [-1, -1]; team.streak = [1, 1]; team.words = [0, 0, 0, 0]; team.result = null;
+  team.actors[team.my] = makeActor(team.my, { B: me });
+  if (team.host) team.seats.forEach((st, s) => { if (st.kind === "bot") team.actors[s] = botActor(s, team.level, go.seed); });
+  startCountdown();
+  teamHud(false);
+  const start = countdownEnd;
+  for (const a of Object.values(team.actors)) if (a.bot) a.nextAt = start + rand(a.cfg.think);
+  teamHud(true);
+  teamOppView();
+  publish(true);
+}
+function teamEnd(result) {
+  if (phase !== "playing" && phase !== "countdown") return;
+  team.result = result;
+  phase = "over"; pausedElapsed = elapsed();
+  if (result === "win") { sfx.win(); confetti(); buzz([30, 60, 30, 60, 80]); burst("K.O.!", "ko"); }
+  else if (!myActor()?.down) { sfx.lose(); buzz(200); burst("K.O.", "ko"); }
+  render();
+  const mate = teamSeatName(team.my ^ 1);
+  showEnd(result === "win" ? "Your team wins" : result === "lose" ? "Your team loses" : "Double K.O.",
+    result === "win" ? `You and ${esc(mate)} buried both rivals.` : result === "lose" ? "Both of you were buried in junk." : "Everyone went down together.");
+  publish(true);
+}
+
+// The 2v2 health bars: your team on the left, the rivals on the right.
+let teamHudHTML = null;
+function teamHud(on) {
+  const bar = $("hpbar");
+  if (teamHudHTML === null) teamHudHTML = bar.innerHTML;
+  if (!on) { if (bar.dataset.team) { bar.innerHTML = teamHudHTML; delete bar.dataset.team; bar.classList.remove("team"); hpState.me = hpState.opp = null; } return; }
+  if (!bar.dataset.team) {
+    const tb = (s, side) => `<button type="button" class="hp tb ${side}${s === team.my ? " mine" : ""}" data-seat="${s}" ${s === team.my ? 'id="hpMe"' : ""}><div class="hpn"><b data-n></b><span><em data-v>36</em><small>HP</small></span></div><div class="track"><i class="ghost"></i><i class="fill"></i><i class="pend"></i></div><div class="hpinc" data-i></div></button>`;
+    const mine = [team.my, team.my ^ 1], them = rivalsOf(team.my);
+    bar.innerHTML = `<div class="tside">${mine.map(s => tb(s, "us")).join("")}</div><div class="vs tvs">VS<small id="teamCombo"></small></div><div class="tside">${them.map(s => tb(s, "them")).join("")}</div>`;
+    bar.dataset.team = "1"; bar.classList.add("team");
+    team.hp = {};
+  }
+}
+function teamHudView(now) {
+  const a = myActor();
+  const aim = a && !a.down ? teamTarget(a, true) : null;
+  for (const el of $("hpbar").querySelectorAll(".tb")) {
+    const s = +el.dataset.seat, v = seatView(s);
+    const nm = `${v.av} ${v.name}`;
+    const n = el.querySelector("[data-n]"); if (n.textContent !== nm) n.textContent = nm;
+    el.querySelector("[data-v]").textContent = seatOut(v) ? 0 : v.hp;
+    if (team.hp[s] != null && v.hp !== team.hp[s] && !seatOut(v)) hpChanged(el, v.hp - team.hp[s]);
+    team.hp[s] = v.hp;
+    drawBar(el, seatOut(v) ? 0 : v.hp, seatOut(v) ? 0 : v.inc);
+    const left = v.down && !v.gone ? Math.ceil(v.left / 1000) : 0;
+    el.querySelector("[data-i]").textContent = v.gone || (v.down && phase === "over") ? "K.O." : v.down ? `🆘 ${left}s` : v.inc ? `−${v.inc}` : "";
+    el.classList.toggle("down", v.down && !v.gone);
+    el.classList.toggle("gone", v.gone);
+    el.classList.toggle("aim", s === aim);
+    el.classList.toggle("locked", s === a?.target);
+  }
+  const t = teamOf(team.my), live = now - team.last[t] <= TEAM_MS && team.streak[t] > 1;
+  const c = $("teamCombo"), txt = live ? `TEAM ×${(1 + 0.25 * (Math.min(team.streak[t], 5) - 1)).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")}` : "";
+  if (c && c.textContent !== txt) c.textContent = txt;
+}
+// Tap a rival to aim at them; tap again to go back to taking turns.
+$("hpbar").addEventListener("click", e => {
+  const el = e.target.closest(".tb.them");
+  if (!el || mode !== "team" || !team || phase !== "playing") return;
+  const a = myActor(), s = +el.dataset.seat;
+  if (!a || seatOut(seatView(s))) return;
+  a.target = a.target === s ? null : s;
+  sfx.key();
+  say(a.target == null ? "Attacks take turns between both rivals." : `🎯 Aiming at ${esc(seatView(s).name)}.`, "var(--hi)");
+  teamOppView();
+});
+// The side panel (wide screens) shows the rival you're aiming at.
+function teamOppView() {
+  if (mode !== "team" || !team) return;
+  const a = myActor(), s = a ? teamTarget(a, true) ?? rivalsOf(team.my)[0] : rivalsOf(team.my)[0], v = seatView(s);
+  renderOpp({ name: `${v.av} ${v.name}`, tag: a?.target === s ? "🎯 aimed" : "next target", tagOn: a?.target === s, score: v.score, words: v.words, grid: v.grid,
+    typing: v.typing, note: v.gone ? "Out." : v.down ? "Down! Their teammate can revive them." : v.inc ? `${v.inc} junk on its way to them.` : "" });
+}
+function teamCountdownHTML(left) {
+  const side = t => [t * 2, t * 2 + 1].map(s => { const v = seatView(s); return `<span>${v.av} ${esc(v.name)}</span>`; }).join("");
+  const us = teamOf(team.my);
+  return `<div class="tvsline"><div>${side(us)}</div><b>VS</b><div>${side(us ^ 1)}</div></div><div class="big">${left}</div><p>Same letters for all four. Your junk takes turns between both rivals; tap a rival's bar to aim.</p>`;
+}
+function teamEndHTML() {
+  const rows = [0, 1, 2, 3].sort((x, y) => (teamOf(x) === teamOf(team.my) ? 0 : 1) - (teamOf(y) === teamOf(team.my) ? 0 : 1)).map(s => {
+    const v = seatView(s), win = team.result === "win" ? teamOf(s) === teamOf(team.my) : team.result === "lose" ? teamOf(s) !== teamOf(team.my) : false;
+    return `<tr class="${s === team.my ? "tme" : ""}${teamOf(s) === teamOf(team.my) ? " us" : ""}"><td>${v.av} ${esc(v.name)}${win ? " 🏆" : ""}</td><td>${v.score.toLocaleString()}</td><td>${v.words}</td><td>${v.sent}</td></tr>`;
+  }).join("");
+  return `<table class="vsstats tstats"><tr><th></th><th>Score</th><th>Words</th><th>Sent</th></tr>${rows}</table>`;
+}
+
+// ---- 2v2 online: lobby, seats, and the host's bots ----
+function teamHostPeer() {
+  if (!room) return null;
+  return room.peers().find(p => !p.sameTab && p.presence?.app === "tc" && p.presence.team === true && p.presence.role === "host") || null;
+}
+const myPeerId = () => room?.peers().find(p => p.isMe || p.sameTab)?.peer || null;
+function createTeamMatch() { needProfile("Create 2v2 match", () => enterRoom("host", makeCode(), true)); }
+function teamLobbySpec() {
+  // host: seat people as they arrive, drop people who left, keep the rest
+  const id = myPeerId(), here = room.peers().filter(p => !p.sameTab && p.presence?.app === "tc" && p.presence.role === "guest");
+  let spec = team.spec || [{ p: id }, { b: 1 }, { b: 1 }, { b: 1 }];
+  spec = spec.map(x => x.p && x.p !== id && !here.some(p => p.peer === x.p) ? { b: 1 } : x);
+  if (!spec.some(x => x.p === id)) spec[spec.findIndex(x => x.b)] = { p: id };
+  for (const p of here) if (!spec.some(x => x.p === p.peer)) { const s = SEAT_FILL.concat([0]).find(i => spec[i].b); if (s != null) spec[s] = { p: p.peer }; }
+  team.spec = spec;
+}
+function teamSeatsFrom(spec) {
+  const id = myPeerId();
+  return spec.map(x => {
+    if (x?.p === id) return { kind: "me", peer: id };
+    if (x?.p) { const peer = room.peers().find(p => p.peer === x.p); return { kind: "peer", peer: x.p, name: peer ? oppName(peer) : "Player", av: peer ? avOf(peer) : "🙂" }; }
+    return { kind: "bot" };
+  });
+}
+function teamLobby() {
+  const host = role === "host", h = host ? null : teamHostPeer();
+  const spec = host ? team.spec : h?.presence?.seats;
+  if (!Array.isArray(spec) || spec.length !== 4) { overlay(`<h2>Match ${esc(code)}</h2><p class="lobbymsg">Connecting to the host…</p><div class="menu"><button class="btn alt" data-act="leave">Leave</button></div>`, "lobby"); return; }
+  const id = myPeerId(), lvl = host ? team.level : (BOT_LEVELS[h?.presence?.lvl] ? h.presence.lvl : "normal");
+  const humans = spec.filter(x => x?.p);
+  const readyOf = x => x.p === id ? iAmReady() : num(room.peers().find(p => p.peer === x.p)?.presence?.ready, 1e6) > curN;
+  const row = (x, s) => {
+    const peer = x?.p && room.peers().find(p => p.peer === x.p);
+    const me2 = x?.p === id, nm = me2 ? (myName || "You") : peer ? oppName(peer) : x?.p ? "Joining…" : `Bot (${lvl})`;
+    const av = me2 ? AVATARS[myAvatar] : peer ? avOf(peer) : x?.p ? "🙂" : "🤖";
+    const st = x?.p ? (readyOf(x) ? "Ready ✓" : "Not ready") : "fills in";
+    return `<li class="${x?.p ? "" : "botseat"}"><span class="av">${av}</span><span class="nm">${esc(nm)}${me2 ? "<small>you</small>" : ""}</span><span class="st${x?.p && readyOf(x) ? " on" : ""}">${st}</span>${host ? `<button type="button" class="swap" data-act="tswap" data-s="${s}" aria-label="Move to the other team">⇄</button>` : ""}</li>`;
+  };
+  const mine = iAmReady(), allReady = humans.every(readyOf);
+  const waitNext = !host && !spec.some(x => x?.p === id) && h?.presence?.phase === "playing";
+  const msg = waitNext ? "A match is on. You'll be seated for the next one." : humans.length < 2 && host ? "Send the invite. Empty seats become bots." : mine && allReady ? "Everyone's ready. Starting…" : mine ? "Waiting for everyone to tap Ready…" : "Tap Ready when you're set.";
+  overlay(`
+    <h2>${host ? "Your 2v2" : "2v2 match"}</h2>
+    <div class="code" aria-label="Match code">${esc(code)}</div>
+    <div class="invite"><button class="btn alt" data-act="invite">${window.TC_WEB ? "Share invite" : "Share code"}</button><button class="btn alt" data-act="copycode">Copy ${window.TC_WEB ? "link" : "code"}</button></div>
+    <p class="invnote" id="invNote" role="status">${esc(inviteNote)}</p>
+    <div class="tteams"><div><h3>🔵 Team 1</h3><ul class="plist">${[0, 1].map(s => row(spec[s], s)).join("")}</ul></div>
+    <div><h3>🔴 Team 2</h3><ul class="plist">${[2, 3].map(s => row(spec[s], s)).join("")}</ul></div></div>
+    ${host ? `<div class="seg tlvl" role="group" aria-label="Bot level"><span>Bots</span>${Object.keys(BOT_LEVELS).map(k => `<button type="button" data-act="tlvl" data-v="${k}" aria-pressed="${k === lvl}">${cap(k)}</button>`).join("")}</div>` : `<p class="hint">Bots: ${cap(lvl)} (host's setting)</p>`}
+    <div class="menu">
+      <button class="btn readybtn${mine ? " is" : ""}" data-act="ready" aria-pressed="${mine}">${mine ? "Ready ✓" : "I'm ready"}</button>
+      <p class="lobbymsg">${msg}</p>
+      <button class="btn alt" data-act="leave">Leave</button>
+    </div>`, "lobby");
+}
+function teamSwap(s) {
+  if (role !== "host" || !team?.spec || (phase !== "lobby" && phase !== "over")) return;
+  const o = (s + 2) % 4;
+  [team.spec[s], team.spec[o]] = [team.spec[o], team.spec[s]];
+  readyN = curN;   // the host confirms the new line-up by tapping Ready again
+  publish(true); teamOnRoom();
+}
+function teamOnRoom() {
+  if (!room) return;
+  const host = role === "host", h = host ? null : teamHostPeer();
+  if (!host && !h) {
+    if (phase === "playing" || phase === "countdown") { teamEnd("draw"); overlay(`<h2>Match ended</h2><p>The host left the match.</p><div class="menu"><button class="btn" data-act="menu">Menu</button></div>`); return; }
+    if (phase === "lobby" || phase === "over") { if (phase === "lobby") teamLobby(); else refreshTeamRematch(); }
+    return;
+  }
+  if (host && (phase === "lobby" || phase === "over")) {
+    const before = JSON.stringify(team.spec);
+    teamLobbySpec();
+    if (JSON.stringify(team.spec) !== before) publish(true);
+  }
+  if (phase === "lobby") teamLobby();
+  if (phase === "over") refreshTeamRematch();
+  const spec = host ? team.spec : h.presence.seats;
+  const id = myPeerId();
+  if (host && (phase === "lobby" || phase === "over")) {
+    const humans = spec.filter(x => x.p && x.p !== id);
+    const ready = iAmReady() && humans.every(x => num(room.peers().find(p => p.peer === x.p)?.presence?.ready, 1e6) === readyN);
+    if (ready && readyN > goSent) {
+      goSent = readyN;
+      goObj = { seed: (Math.random() * 2 ** 32) >>> 0, n: readyN, pace, seats: spec.map(x => ({ ...x })), lvl: team.level };
+      curN = goObj.n;
+      team.seats = teamSeatsFrom(goObj.seats); team.my = team.seats.findIndex(x => x.kind === "me");
+      beginTeam(goObj);
+    }
+  }
+  if (!host && h.presence.go && num(h.presence.go.n, 1e6) === curN + 1 && (phase === "lobby" || phase === "over")) {
+    const go = h.presence.go;
+    if (!Array.isArray(go.seats) || !go.seats.some(x => x?.p === id)) return;   // not in this line-up: wait for the next one
+    readyN = curN = go.n;
+    team.level = BOT_LEVELS[go.lvl] ? go.lvl : "normal";
+    team.seats = teamSeatsFrom(go.seats); team.my = team.seats.findIndex(x => x.kind === "me");
+    beginTeam({ seed: num(go.seed, 2 ** 32), n: go.n, pace: String(go.pace || "") });
+  }
+  if (phase === "playing") teamOppView();
+}
+function refreshTeamRematch() {
+  const s = $("rmStatus"), b = $("rematchBtn");
+  if (s) s.outerHTML = teamRematchStatusHTML();
+  if (b) b.outerHTML = teamRematchBtnHTML();
+}
+function teamHumans() { return team.seats.map((x, s) => ({ ...x, s })).filter(x => x.kind === "peer"); }
+function teamRematchBtnHTML() {
+  if (!team.online) return `<button class="btn" data-act="team" data-lvl="${team.level}" id="rematchBtn">Play again</button>`;
+  if (role !== "host" && !teamHostPeer()) return `<button class="btn" data-act="tcreate" id="rematchBtn">New 2v2 match</button>`;
+  return `<button class="btn" data-act="rematch" id="rematchBtn">${iAmReady() ? "Cancel rematch" : "Rematch"}</button>`;
+}
+function teamRematchStatusHTML() {
+  if (!team.online) return "";
+  if (role !== "host" && !teamHostPeer()) return `<p class="rmstatus gone" id="rmStatus">The host left the match.</p>`;
+  const waiting = teamHumans().filter(x => { const p = room?.peers().find(q => q.peer === x.peer); return !p || num(p.presence?.ready, 1e6) <= curN; });
+  const want = teamHumans().filter(x => { const p = room?.peers().find(q => q.peer === x.peer); return p && num(p.presence?.ready, 1e6) > curN; });
+  if (iAmReady() && !waiting.length) return `<p class="rmstatus want" id="rmStatus">Rematch! Starting…</p>`;
+  if (iAmReady()) return `<p class="rmstatus" id="rmStatus">Waiting for ${waiting.map(x => esc(x.name)).join(", ")}…</p>`;
+  if (want.length) return `<p class="rmstatus want" id="rmStatus">${want.map(x => esc(x.name)).join(", ")} ${want.length > 1 ? "want" : "wants"} a rematch!</p>`;
+  return `<p class="rmstatus" id="rmStatus">Tap Rematch to play again.</p>`;
+}
+function teamPresence() {
+  const a = myActor(), v = a ? seatView(team.my) : null;
+  const tx = a ? a.out.map(t => [t.b, t.r, t.c, t.v]) : null;
+  const out = {
+    app: "tc", team: true, role, name: myName, av: myAvatar, ready: readyN, n: curN, phase,
+    grid: me.gridString(), score: me.score, words: me.cleared, hp: hpOf(me), inc: me.incomingB,
+    down: !!a?.down, gone: !!a?.gone, left: v ? Math.round(v.left) : 0, revives: a?.revives || 0, tx, sent: a?.sent || 0,
+    longest: me.longest, best: me.bestChain, chain: performance.now() < me.chainUntil ? me.chain : 1,
+  };
+  if (role === "host") {
+    out.seats = team.spec; out.lvl = team.level; out.go = goObj; out.pace = pace;
+    const bots = {};
+    for (const b of Object.values(team.actors || {})) if (b.bot) {
+      const bv = seatView(b.seat);
+      bots[b.seat] = { grid: bv.grid, score: bv.score, words: bv.words, hp: bv.hp, inc: bv.inc, down: bv.down, gone: bv.gone, left: Math.round(bv.left),
+        revives: bv.revives, tx: b.out.map(t => [t.b, t.r, t.c, t.v]), sent: bv.sent, longest: bv.longest, best: bv.best, chain: bv.chain };
+    }
+    out.bots = bots;
+  }
+  return out;
+}
+
 // Exposed for automated checks.
 window.__game = {
-  get me() { return me; }, get bot() { return bot; }, get phase() { return phase; }, get mode() { return mode; },
+  get me() { return me; }, get bot() { return bot; }, get team() { return team; }, get phase() { return phase; }, get mode() { return mode; },
   get code() { return code; }, get matchPace() { return matchPace; }, get netState() { return netState; }, get relaxed() { return relaxed; },
   DICT, SEEDS, SEED_SET, Board,
 };
