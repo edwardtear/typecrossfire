@@ -1206,11 +1206,28 @@ class Board {
 const sfx = (() => {
   let ac = null, muted = false;
   try { muted = localStorage.getItem("tc-muted") === "1"; } catch {}
+  // iPhones only let audio start inside a "real" tap (the finger lifting, a click or a key),
+  // not when a finger first touches down. An audio context made on touch-down can stay
+  // locked, so we wait for a tap that counts, then play a silent blip to unlock it.
+  const act = () => !navigator.userActivation || navigator.userActivation.isActive;
   const ctx = () => {
-    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
-    if (ac.state === "suspended") ac.resume().catch(() => {});
+    if (!ac) {
+      if (!act()) return null;
+      try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+      ac.addEventListener?.("statechange", () => { if (ac.state === "running") kick(); });
+    }
+    if (ac.state !== "running" && act()) ac.resume().catch(() => {});
     return ac;
   };
+  let unlocked = false;
+  function unlock() {
+    if (muted) return;
+    const a = ctx(); if (!a) return;
+    if (!unlocked) { try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); unlocked = true; } catch {} }
+    kick();
+  }
+  ["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlock, true));
+  function kick() { const m = musMode; if (m && !timer && ac) { musMode = null; music.set(m, { hot: musHot, duck: musDuck }); } }
   function tone({ f = 440, f2 = 0, type = "sine", dur = .1, vol = .1, at = 0 }) {
     if (muted) return;
     const a = ctx(); if (!a) return;
@@ -1328,12 +1345,12 @@ const sfx = (() => {
       if (!timer) timer = setInterval(schedule, 30);
     },
   };
-  document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else if (!muted) ac.resume().catch(() => {}); });
+  document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else if (!muted && (ac.state !== "running")) ac.resume().catch(() => {}); });
 
   const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
   const note = n => 392 * 2 ** (n / 12);
   return {
-    wake: () => { if (!muted) { ctx(); const m = musMode; if (m && !timer) { musMode = null; music.set(m, { hot: musHot, duck: musDuck }); } } },
+    wake: () => { if (!muted) { ctx(); kick(); } },
     music,
     get musicOn() { return musicOn; },
     setMusic(on) { musicOn = !!on; try { localStorage.setItem("tc-music", on ? "1" : "0"); } catch {} const m = musMode; musMode = null; music.set(m, { hot: musHot, duck: musDuck }); },
