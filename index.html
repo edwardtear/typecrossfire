@@ -436,8 +436,8 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 @media (max-height: 600px) { .titlebg .tag { display: none; } .tplay { gap: 8px; } .titlebg .panel.home { gap: 8px; } .tav { width: 30px; height: 30px; font-size: 18px; } .tsnd { width: 38px; height: 38px; } }
 /* full-page menu screens */
 @media (max-width: 380px) { .sgroup .scap { padding-left: 0; } .sgroup .seg span { width: 74px; } }
-.titlebg .panel.page { position: relative; background: none; box-shadow: none; width: min(460px, 100%); min-height: 100%; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.titlebg .panel.page > * { margin-top: 0; margin-bottom: 0; }
+.titlebg .panel.page { position: relative; background: none; box-shadow: none; width: min(460px, 100%); min-height: 100%; align-self: start; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.titlebg .panel.page > * { margin-top: 0; margin-bottom: 0; flex-shrink: 0; }
 .pghead { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .pghead h2 { margin: 0 !important; font-size: clamp(22px, 7.6vw, 30px) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1 !important; min-width: 0; }
 .pgback { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #0b1a7a99; box-shadow: inset 0 0 0 2px #3a55ea; color: var(--text); cursor: pointer; }
@@ -511,6 +511,14 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 .bpane .btn.tnew { min-height: 60px; }
 .bsub { margin: 6px 0 -4px; font: 700 13px var(--sans); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 .bpane .netstatus { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+.lrules { gap: 6px; padding: 10px 12px; }
+.panel.page.lobby > .pgfoot:last-child { position: static; background: none; padding-top: 4px; }
+.panel.lobby .invnote:empty { display: none; }
+.lrules h3 small { text-transform: none; letter-spacing: 0; font-weight: 600; opacity: .8; margin-left: 4px; }
+.lrule { display: flex; align-items: baseline; gap: 8px; margin: 0 !important; font-size: 14px; }
+.lrule span { width: 86px; flex: none; color: var(--muted); font-weight: 600; }
+.lrule b { color: var(--text); }
+.lrule small { margin-left: auto; color: var(--muted); font-size: 12px; }
 /* live logo on the home screen */
 .titlebg .hero b { display: grid; place-items: center; font: clamp(18px, 6vw, 28px)/1 var(--display); color: #ffffff14; border-radius: 6px; transition: background .15s, color .15s, transform .15s; }
 .titlebg .hero b.lit { background: var(--hi); color: var(--ink); box-shadow: inset 0 -3px 0 #d9b300, 0 0 14px #ffd23f88; transform: translateY(-2px); }
@@ -1081,7 +1089,7 @@ class Board {
     this.chain = 1; this.chainUntil = 0;
     this.ghost = []; this.ghostUntil = 0;
     this.longest = ""; this.bestChain = 1; this.junkIn = 0; this.noRepair = false; this.noRefill = false;
-    this.items = false; this.shield = 0; this.lowBomb = false; this.itemsUsed = 0;   // items: vs-bot games only
+    this.items = false; this.shield = 0; this.lowBomb = false; this.itemsUsed = 0;   // items: vs bots, and online when the match maker turns them on
     this.ensureWords();
   }
   rrnd(n) { return Math.floor(this.rand() * n); }
@@ -1151,7 +1159,7 @@ class Board {
     if (this.junkCount() >= JUNK_LIMIT || !this.wordsOnBoard(MAX_LEN, DICT, 1).length) this.lost = true;
     return { landed, nudged, lost: this.lost, gift };
   }
-  // Items (vs bots): Shield, Gold and Bomb squares. Earned by long words and
+  // Items: Shield, Gold and Bomb squares. Earned by long words and
   // combos, used by spelling a word through them.
   itemCount() { let n = 0; for (const row of this.grid) for (const t of row) if (t?.item) n++; return n; }
   dropItem(kind, prefer) {
@@ -1891,7 +1899,7 @@ function hpView(now) {
   $("hpMeVal").textContent = meHp;
   drawBar($("hpMe"), meHp, me.incomingB);
   $("hpMe").classList.toggle("shielded", me.shield > 0);
-  $("hpOpp").classList.toggle("shielded", !!bot && bot.board.shield > 0);
+  $("hpOpp").classList.toggle("shielded", bot ? bot.board.shield > 0 : mode === "online" && findOpp()?.presence?.sh === true);
   const left = me.incomingB && me.landAt ? Math.max(0, Math.ceil((me.landAt - now) / 1000)) : 0;
   $("hpMeInc").textContent = me.incomingB ? `−${me.incomingB} in ${left || 0}s` : "";
   const o = versus() && oppHP();
@@ -2197,7 +2205,7 @@ function showBattle() {
       <p class="bdesc">Play the computer. Long words earn items: 🛡 ⭐ 💣</p>
       ${lvlRows("bot", BOT_ROWS)}`
     : battleTab === "friend" ? `
-      <p class="bdesc">Each of you plays on your own phone, on the same letters.</p>
+      <p class="bdesc">Each of you plays on your own phone, on the same letters. Items ${itemsOn ? "on" : "off"}: change in the lobby.</p>
       <button class="btn online bignew" data-act="create" disabled>New match<small>Get a link to send a friend</small></button>
       <div class="bor"><span>or join a friend</span></div>
       <div class="joinrow"><input id="codeIn" class="online" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Friend's 4-letter code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
@@ -2276,6 +2284,8 @@ function showSettings() {
       <p class="scap" id="hintPace"></p>
       <div class="seg kbdset" role="group" aria-label="Keyboard"><span>Keyboard</span>${[["iphone", "Phone"], ["classic", "Compact"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-act="kbd" data-v="${k}" aria-pressed="${(kbdHidden ? "off" : kbdLayout) === k}">${l}</button>`).join("")}</div>
       <p class="scap" id="hintKbd"></p>
+      ${itemsSegHTML()}
+      <p class="scap">For friend and 2v2 matches you make. Bot battles always have items.</p>
     </section>
     <section class="sgroup"><h3>Audio</h3>
       <div class="seg" role="group" aria-label="Sound"><span>Sound</span><button type="button" data-act="snd" data-v="on" aria-pressed="${!sfx.muted}">On</button><button type="button" data-act="snd" data-v="off" aria-pressed="${sfx.muted}">Off</button></div>
@@ -2301,7 +2311,7 @@ function showRules() {
       ${card("💥", "Attack", `Longer words send more junk:<span class="atk"><i>3 → 1</i><i>4 → 2</i><i>5+ → 4</i><i>7+ → +6</i></span>`)}
       ${card("✦", "Combo", "Use a glowing square within 8 s: ×2, ×3, ×4.")}
       ${card("❤️", "HP", `Each junk square costs 1 of ${JUNK_LIMIT} HP. Clear a word beside it to free it.`)}
-      ${card("🛡", "Items <small>vs bots</small>", "Long words earn 🛡 block, ⭐ ×2, 💣 blast. Spell through to use.")}
+      ${card("🛡", "Items", "Long words earn 🛡 block, ⭐ ×2, 💣 blast. Spell through to use. Always on vs bots; online, the match maker picks.")}
       ${card("📅", "Daily", "Same board for everyone. 3 minutes. First run counts.")}
     </ul>
     <div class="menu"><button class="btn" data-act="tutorial">Try the tutorial</button><button class="btn alt" data-act="menu">Back</button></div>`, "rulesp");
@@ -2452,6 +2462,12 @@ $("overlay").addEventListener("click", e => {
   else if (act === "team") startTeamBots(btn.dataset.lvl);
   else if (act === "tcreate") createTeamMatch();
   else if (act === "tswap") teamSwap(+btn.dataset.s);
+  else if (act === "itemson") {
+    setItemsOn(btn.dataset.v === "on");
+    if (mode === "team" && team && role === "host") { publish(true); teamLobby(); }
+    else if (mode === "online" && role === "host") { publish(true); showLobby(); }
+    else { showSettings(); setHint(); }
+  }
   else if (act === "tlvl") { if (role === "host" && team) { team.level = btn.dataset.v; publish(true); teamLobby(); } }
   else if (act === "menu") toMenu();
   else if (act === "create") createMatch();
@@ -2545,6 +2561,20 @@ function toMenu() {
 // [first gap ms, fastest gap ms, ms faster per second played]
 const PACES = { slow: [12000, 4000, 25], normal: [9000, 3200, 28], fast: [6500, 2400, 30] };
 let pace = "slow", kbdLayout = "iphone", matchPace = "slow", kbdHidden = false;
+// Items in friend and 2v2 matches: the player who makes the code decides (on by default).
+let itemsOn = (() => { try { return localStorage.getItem("tc-itemson") !== "0"; } catch { return true; } })();
+function setItemsOn(v) { itemsOn = !!v; try { localStorage.setItem("tc-itemson", itemsOn ? "1" : "0"); } catch {} }
+// Junk from another player: a Shield charge stops the whole attack.
+function takeIncoming(B, b, r, mine) {
+  if (B.items && B.shield > 0) {
+    B.shield--;
+    if (mine) { burst("🛡 Blocked!", "item"); screenGlow("#4d8bff77"); sfx.free(); buzz(20); }
+    return false;
+  }
+  B.incomingB += b; B.incomingR += r;
+  return true;
+}
+const itemsSegHTML = () => `<div class="seg" role="group" aria-label="Items"><span>Items</span><button type="button" data-act="itemson" data-v="on" aria-pressed="${itemsOn}">On 🛡⭐💣</button><button type="button" data-act="itemson" data-v="off" aria-pressed="${!itemsOn}">Off</button></div>`;
 try { pace = PACES[localStorage.getItem("tc-pace")] ? localStorage.getItem("tc-pace") : "slow";
       kbdLayout = localStorage.getItem("tc-kbd") === "classic" ? "classic" : "iphone";
       kbdHidden = localStorage.getItem("tc-nokbd") === "1"; } catch {}
@@ -2723,7 +2753,7 @@ function tick(now) {
     }
     else if ($("ovBody").dataset.n !== String(left)) {
       const vs = mode === "bot" ? `the ${bot.level} bot` : esc(oppName(findOpp()));
-      overlay(`<p>vs <b>${vs}</b></p><div class="big">${left}</div><p>Same letters for both of you. Get ready.</p>${mode === "bot" ? `<p class="hint">Items on: 🛡 Shield · ⭐ Gold · 💣 Bomb. Earn them with long words.</p>` : ""}`, "count");
+      overlay(`<p>vs <b>${vs}</b></p><div class="big">${left}</div><p>Same letters for both of you. Get ready.</p>${me.items ? `<p class="hint">Items on: 🛡 Shield · ⭐ Gold · 💣 Bomb. Earn them with long words.</p>` : mode === "online" ? `<p class="hint">Items off for this match.</p>` : ""}`, "count");
       $("ovBody").dataset.n = left;
       sfx.beep(false);
     }
@@ -2896,7 +2926,7 @@ menuBtn.addEventListener("click", () => {
 // finger, plays a sound that fits what it does, and a tiny buzz on Android.
 const START_ACTS = new Set(["daily", "solo", "bot", "create", "join", "rematch", "resume", "tutorial", "tutnext"]);
 const BACK_ACTS = new Set(["menu", "leave"]);
-const TICK_ACTS = new Set(["btab", "pace", "kbd", "snd", "mus", "lbtab", "lbpace"]);
+const TICK_ACTS = new Set(["itemson", "btab", "pace", "kbd", "snd", "mus", "lbtab", "lbpace"]);
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest?.("button");
   if (!b || b.disabled || b.classList.contains("key")) return;
@@ -3613,10 +3643,13 @@ function showLobby() {
       ${pl(myName || "You", "you", mine ? "Ready ✓" : "Not ready", mine, false, AVATARS[myAvatar])}
       ${opp ? pl(oppName(opp), "", theirs ? "Ready ✓" : "Not ready", theirs, false, avOf(opp)) : pl("Waiting for a friend to join…", "", "", false, true)}
     </ul>
+    <section class="sgroup lrules"><h3>Match rules${role === "host" ? "" : " <small>set by the host</small>"}</h3>
+      ${role === "host" ? itemsSegHTML() : `<p class="lrule"><span>Items</span><b>${p?.items === false ? "Off" : "On 🛡⭐💣"}</b></p>`}
+      ${PACES[hostPace] ? `<p class="lrule"><span>Junk speed</span><b>${cap(hostPace)}</b>${role === "host" ? "<small>change in Settings</small>" : ""}</p>` : ""}
+    </section>
     <div class="menu">
       <button class="btn readybtn${mine ? " is" : ""}${!mine && theirs ? " accept" : ""}" data-act="ready" aria-pressed="${mine}">${mine ? "Ready ✓" : "I'm ready"}</button>
       <p class="lobbymsg">${msg}</p>
-      ${PACES[hostPace] ? `<p class="hint">Junk speed: ${cap(hostPace)}${role === "host" ? " (from your Settings)" : " (host's setting)"}</p>` : ""}
       <button class="btn alt" data-act="leave">Leave</button>
     </div>`, "lobby");
 }
@@ -3712,6 +3745,7 @@ function beginMatch(go) {
   curN = go.n; matchPace = PACES[go.pace] ? go.pace : "normal";
   seenB = seenR = 0;
   newBoard(go.seed);
+  me.items = go.items !== false;
   startCountdown();
   publish(true);
 }
@@ -3748,18 +3782,19 @@ function onRoom() {
 
   if (role === "host" && num(p.ready, 1e6) === readyN && readyN > goSent && phase !== "countdown" && phase !== "playing") {
     goSent = readyN;
-    goObj = { seed: (Math.random() * 2 ** 32) >>> 0, n: readyN, pace };
+    goObj = { seed: (Math.random() * 2 ** 32) >>> 0, n: readyN, pace, items: itemsOn };
     beginMatch(goObj);
   }
   if (role === "guest" && p.go && num(p.go.n, 1e6) === curN + 1 && (phase === "lobby" || phase === "over")) {
     readyN = curN + 1;
-    beginMatch({ seed: num(p.go.seed, 2 ** 32), n: readyN, pace: String(p.go.pace || "") });
+    beginMatch({ seed: num(p.go.seed, 2 ** 32), n: readyN, pace: String(p.go.pace || ""), items: p.go.items !== false });
   }
   if ((phase === "playing" || phase === "countdown") && num(p.n, 1e6) === curN) {
     const b = num(p.sentB, 1e5), r = num(p.sentR, 1e5);
     let got = false;
-    if (b > seenB) { me.incomingB += Math.min(b - seenB, 60); seenB = b; got = true; }
-    if (r > seenR) { me.incomingR += Math.min(r - seenR, 8); seenR = r; got = true; }
+    const db = b > seenB ? Math.min(b - seenB, 60) : 0, dr = r > seenR ? Math.min(r - seenR, 8) : 0;
+    seenB = Math.max(seenB, b); seenR = Math.max(seenR, r);
+    if (db || dr) got = takeIncoming(me, db, dr, true);
     if (got) { sfx.send(); incomingFx(4); }
     if (p.lost === true && phase === "playing" && !me.lost) win(`${esc(oppName(opp))} ran out of HP.`);
     else render();
@@ -3776,7 +3811,7 @@ function publish(now) {
     if (mode === "team" && team) { room.presence(teamPresence()).catch(() => {}); return; }
     room.presence({
       app: "tc", role, name: myName, av: myAvatar, ready: readyN, n: curN, phase,
-      go: role === "host" ? goObj : null, pace: role === "host" ? pace : undefined,
+      go: role === "host" ? goObj : null, pace: role === "host" ? pace : undefined, items: role === "host" ? itemsOn : undefined, sh: me.shield > 0,
       grid: me.gridString(), score: me.score, words: me.cleared, sentB: me.sentB, sentR: me.sentR, hp: hpOf(me),
       inc: me.incomingB + me.incomingR * COLS, lost: me.lost, relaxed,
       chain: performance.now() < me.chainUntil ? me.chain : 1,
@@ -3828,7 +3863,7 @@ function seatView(s) {
     return { name: teamSeatName(s), av: st.kind === "bot" ? "🤖" : AVATARS[myAvatar], hp: hpOf(B), inc: B.incomingB, score: B.score, words: B.cleared,
       grid: B.gridString(), down: a.down, gone: a.gone, left: a.down ? Math.max(0, a.until - performance.now()) : 0, revives: a.revives,
       longest: B.longest, best: B.bestChain, sent: a.sent, chain: performance.now() < B.chainUntil ? B.chain : 1, bot: !!a.bot,
-      typing: a.typing ? a.typing.word.slice(0, a.typing.shown) : "" };
+      typing: a.typing ? a.typing.word.slice(0, a.typing.shown) : "", sh: B.shield > 0 };
   }
   const p = remoteOf(s);
   // not started this match yet (still on the countdown): full health; left the room: out
@@ -3839,7 +3874,7 @@ function seatView(s) {
     score: num(p.score, 1e7), words: num(p.words, 1e5), grid: typeof p.grid === "string" ? p.grid : "",
     down: p.down === true, gone: p.gone === true, left: num(p.left, REVIVE_MS), revives: num(p.revives, 9),
     longest: typeof p.longest === "string" && /^[a-z]{0,12}$/.test(p.longest) ? p.longest : "", best: Math.max(1, num(p.best, 99)),
-    sent: num(p.sent, 1e5), chain: Math.max(1, num(p.chain, 99)), bot: st.kind === "bot", typing: "" };
+    sent: num(p.sent, 1e5), chain: Math.max(1, num(p.chain, 99)), bot: st.kind === "bot", typing: "", sh: p.sh === true };
 }
 // The presence that carries a remote seat: that player's own, or the host's for a bot.
 function remoteOf(s) {
@@ -3910,9 +3945,7 @@ function teamDeliver() {
       Object.assign(seen, tot);
       const mine = a.seat === team.my;
       if (!a.down && !a.gone) {
-        if (db > 0) B.incomingB += Math.min(db, 60);
-        if (dr > 0) B.incomingR += Math.min(dr, 8);
-        if (mine && (db > 0 || dr > 0)) { sfx.send(); incomingFx(4); }
+        if ((db > 0 || dr > 0) && takeIncoming(B, Math.max(0, Math.min(db, 60)), Math.max(0, Math.min(dr, 8)), mine) && mine) { sfx.send(); incomingFx(4); }
         if (dc > 0 && B.incomingB) {
           const n = Math.min(dc, B.incomingB); B.incomingB -= n; if (!B.incomingB) B.landAt = 0;
           if (mine) { burst(`🛡 ${esc(teamSeatName(from))} covered ${n}!`, "item"); sfx.free(); }
@@ -3965,7 +3998,8 @@ function teamBotTick(a, now) {
       let near = 0;
       for (const t of path) { const [r, c] = pos.get(t); for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (B.grid[r + dr]?.[c + dc]?.junk) near++; }
       const combo = cfg.comboW && now <= B.chainUntil && word.length >= 3 && path.some(t => now - t.fellAt <= CHAIN_MS);
-      return { word, s: word.length * cfg.lenW + near * cfg.highW + (combo ? cfg.comboW : 0) + (mateDown && word.length >= REVIVE_LEN ? 30 : 0) + Math.random() * 2 };
+      const item = path.some(t => t.item) ? (cfg.itemW ?? 3) : 0;
+      return { word, s: word.length * cfg.lenW + near * cfg.highW + (combo ? cfg.comboW : 0) + item + (mateDown && word.length >= REVIVE_LEN ? 30 : 0) + Math.random() * 2 };
     }).sort((x, y) => y.s - x.s);
     a.typing = { word: scored[lrnd(Math.min(3, scored.length))].word, shown: 0, nextAt: now + cfg.keyMs };
   }
@@ -4032,7 +4066,7 @@ function startTeamBots(level) {
   if (room) leaveMatch(true);
   level = BOT_LEVELS[level] ? level : "normal";
   team = { online: false, host: true, my: 0, level, seats: teamSeatsOffline() };
-  beginTeam({ seed: (Math.random() * 2 ** 32) >>> 0, pace, n: 1 });
+  beginTeam({ seed: (Math.random() * 2 ** 32) >>> 0, pace, n: 1, items: itemsOn });
 }
 function beginTeam(go) {
   mode = "team"; bot = null;
@@ -4041,6 +4075,7 @@ function beginTeam(go) {
   team.actors = {}; team.last = [0, 0]; team.lastBy = [-1, -1]; team.streak = [1, 1]; team.words = [0, 0, 0, 0]; team.result = null;
   team.actors[team.my] = makeActor(team.my, { B: me });
   if (team.host) team.seats.forEach((st, s) => { if (st.kind === "bot") team.actors[s] = botActor(s, team.level, go.seed); });
+  for (const a of Object.values(team.actors)) a.B.items = go.items !== false;
   startCountdown();
   teamHud(false);
   const start = countdownEnd;
@@ -4091,6 +4126,7 @@ function teamHudView(now) {
     el.querySelector("[data-i]").textContent = v.gone || (v.down && phase === "over") ? "K.O." : v.down ? `🆘 ${left}s` : v.inc ? `−${v.inc}` : "";
     el.classList.toggle("down", v.down && !v.gone);
     el.classList.toggle("gone", v.gone);
+    el.classList.toggle("shielded", !!v.sh && !seatOut(v));
     el.classList.toggle("aim", s === aim);
     el.classList.toggle("locked", s === a?.target);
   }
@@ -4177,7 +4213,10 @@ function teamLobby() {
     <p class="invnote" id="invNote" role="status">${esc(inviteNote)}</p>
     <div class="tteams"><div><h3>🔵 Team 1</h3><ul class="plist">${[0, 1].map(s => row(spec[s], s)).join("")}</ul></div>
     <div><h3>🔴 Team 2</h3><ul class="plist">${[2, 3].map(s => row(spec[s], s)).join("")}</ul></div></div>
-    ${host ? `<div class="seg tlvl" role="group" aria-label="Bot level"><span>Bots</span>${Object.keys(BOT_LEVELS).map(k => `<button type="button" data-act="tlvl" data-v="${k}" aria-pressed="${k === lvl}">${cap(k)}</button>`).join("")}</div>` : `<p class="hint">Bots: ${cap(lvl)} (host's setting)</p>`}
+    <section class="sgroup lrules"><h3>Match rules${host ? "" : " <small>set by the host</small>"}</h3>
+    ${host ? `<div class="seg tlvl" role="group" aria-label="Bot level"><span>Bots</span>${Object.keys(BOT_LEVELS).map(k => `<button type="button" data-act="tlvl" data-v="${k}" aria-pressed="${k === lvl}">${cap(k)}</button>`).join("")}</div>` : `<p class="lrule"><span>Bots</span><b>${cap(lvl)}</b></p>`}
+    ${host ? itemsSegHTML() : `<p class="lrule"><span>Items</span><b>${h?.presence?.items === false ? "Off" : "On 🛡⭐💣"}</b></p>`}
+    </section>
     <div class="menu">
       <button class="btn readybtn${mine ? " is" : ""}" data-act="ready" aria-pressed="${mine}">${mine ? "Ready ✓" : "I'm ready"}</button>
       <p class="lobbymsg">${msg}</p>
@@ -4213,7 +4252,7 @@ function teamOnRoom() {
     const ready = iAmReady() && humans.every(x => num(room.peers().find(p => p.peer === x.p)?.presence?.ready, 1e6) === readyN);
     if (ready && readyN > goSent) {
       goSent = readyN;
-      goObj = { seed: (Math.random() * 2 ** 32) >>> 0, n: readyN, pace, seats: spec.map(x => ({ ...x })), lvl: team.level };
+      goObj = { seed: (Math.random() * 2 ** 32) >>> 0, n: readyN, pace, seats: spec.map(x => ({ ...x })), lvl: team.level, items: itemsOn };
       curN = goObj.n;
       team.seats = teamSeatsFrom(goObj.seats); team.my = team.seats.findIndex(x => x.kind === "me");
       beginTeam(goObj);
@@ -4256,16 +4295,16 @@ function teamPresence() {
   const out = {
     app: "tc", team: true, role, name: myName, av: myAvatar, ready: readyN, n: curN, phase,
     grid: me.gridString(), score: me.score, words: me.cleared, hp: hpOf(me), inc: me.incomingB,
-    down: !!a?.down, gone: !!a?.gone, left: v ? Math.round(v.left) : 0, revives: a?.revives || 0, tx, sent: a?.sent || 0,
+    down: !!a?.down, gone: !!a?.gone, left: v ? Math.round(v.left) : 0, revives: a?.revives || 0, tx, sent: a?.sent || 0, sh: me.shield > 0,
     longest: me.longest, best: me.bestChain, chain: performance.now() < me.chainUntil ? me.chain : 1,
   };
   if (role === "host") {
-    out.seats = team.spec; out.lvl = team.level; out.go = goObj; out.pace = pace;
+    out.seats = team.spec; out.lvl = team.level; out.go = goObj; out.pace = pace; out.items = itemsOn;
     const bots = {};
     for (const b of Object.values(team.actors || {})) if (b.bot) {
       const bv = seatView(b.seat);
       bots[b.seat] = { grid: bv.grid, score: bv.score, words: bv.words, hp: bv.hp, inc: bv.inc, down: bv.down, gone: bv.gone, left: Math.round(bv.left),
-        revives: bv.revives, tx: b.out.map(t => [t.b, t.r, t.c, t.v]), sent: bv.sent, longest: bv.longest, best: bv.best, chain: bv.chain };
+        revives: bv.revives, tx: b.out.map(t => [t.b, t.r, t.c, t.v]), sent: bv.sent, longest: bv.longest, best: bv.best, chain: bv.chain, sh: b.B.shield > 0 };
     }
     out.bots = bots;
   }
