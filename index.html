@@ -482,6 +482,35 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 /* battle */
 .mcard h3 .mi { font-size: 16px; margin-right: -2px; }
 .titlebg .panel.battle .mcard + .mcard { margin-top: 0; }
+/* battle */
+.btabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--well); box-shadow: inset 0 0 0 1px #2a43d6; }
+.btabs button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px 7px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: 700 15px var(--sans); cursor: pointer; }
+.btabs button span { font-size: 22px; line-height: 1; }
+.btabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 -3px 0 var(--rule); }
+.bpane { display: grid; gap: 12px; }
+.bdesc { margin: 2px 0 0 !important; font-size: 15px; line-height: 1.4; color: #c8d2ff !important; }
+.bdesc b { white-space: nowrap; font-weight: 600; }
+.brows { display: grid; gap: 10px; }
+.brow { --c: #2fd47a; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 16px; border: 0; border-radius: 16px; background: var(--panel); box-shadow: inset 0 0 0 2px #2a43d6, inset 5px 0 0 var(--c); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform .1s; }
+.brow.l2 { --c: var(--hi); } .brow.l3 { --c: #ff5a4e; }
+.brow:active { transform: scale(.98); background: #142aa8; }
+.bpips { display: flex; align-items: flex-end; gap: 3px; flex: none; height: 24px; }
+.bpips i { width: 7px; border-radius: 2px; background: #ffffff22; }
+.bpips i:nth-child(1) { height: 10px; } .bpips i:nth-child(2) { height: 17px; } .bpips i:nth-child(3) { height: 24px; }
+.bpips i.on { background: var(--c); }
+.btx { display: grid; gap: 2px; min-width: 0; }
+.btx b { font: 22px/1 var(--display); }
+.btx small { font-size: 13px; color: var(--muted); }
+.bplay { margin-left: auto; width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: var(--ink); font-size: 14px; padding-left: 2px; }
+.bor { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.bor::before, .bor::after { content: ""; flex: 1; height: 1px; background: #ffffff26; }
+.bpane .joinrow input { text-align: center; font: 24px/1 var(--display); letter-spacing: .3em; text-transform: uppercase; min-height: 54px; }
+.bpane .joinrow input::placeholder { color: #ffffff40; letter-spacing: .3em; }
+.bpane .joinrow .btn { min-width: 92px; }
+.bpane .btn.bignew { min-height: 64px; font-size: 18px; }
+.bpane .btn.tnew { min-height: 60px; }
+.bsub { margin: 6px 0 -4px; font: 700 13px var(--sans); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.bpane .netstatus { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
 /* live logo on the home screen */
 .titlebg .hero b { display: grid; place-items: center; font: clamp(18px, 6vw, 28px)/1 var(--display); color: #ffffff14; border-radius: 6px; transition: background .15s, color .15s, transform .15s; }
 .titlebg .hero b.lit { background: var(--hi); color: var(--ink); box-shadow: inset 0 -3px 0 #d9b300, 0 0 14px #ffd23f88; transform: translateY(-2px); }
@@ -1275,14 +1304,23 @@ const sfx = (() => {
     if (!ac) {
       if (!act()) return null;
       try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
-      ac.addEventListener?.("statechange", () => { if (ac.state === "running") kick(); });
+      const mine = ac;
+      ac.addEventListener?.("statechange", () => { if (mine === ac && ac.state === "running") { everRan = true; kick(); } });
     }
     if (ac.state !== "running" && act()) ac.resume().catch(() => {});
     return ac;
   };
-  let unlocked = false;
+  let unlocked = false, everRan = false;
+  // After the phone switches apps or locks, iPhones can leave the sound "interrupted"
+  // and refuse to resume it. On the next real tap we then start a fresh one.
+  function rebuild() {
+    const old = ac; ac = null; bus = null; lp = null; noiseBuf = null; unlocked = false;
+    clearInterval(timer); timer = null;
+    try { old.close(); } catch {}
+  }
   function unlock() {
     if (muted) return;
+    if (ac && everRan && ac.state !== "running" && act() && !document.hidden) rebuild();
     const a = ctx(); if (!a) return;
     if (!unlocked) { try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); unlocked = true; } catch {} }
     kick();
@@ -2143,25 +2181,37 @@ function needProfile(label, run) {
   if (hasProfile()) { run(); return; }
   showProfile({ label, run });
 }
-// Battle: pick a bot level or play a friend online.
+// Battle: three tabs, one way to play at a time. Each level is one big row
+// that starts the game straight away.
+let battleTab = (() => { try { return localStorage.getItem("tc-btab") || "bot"; } catch { return "bot"; } })();
+const BOT_ROWS = [["easy", "Relaxed. Good for learning.", 1], ["normal", "A fair fight.", 2], ["hard", "Fast and fierce.", 3]];
+function lvlRows(act, rows) {
+  return `<div class="brows">${rows.map(([k, d, n]) => `<button type="button" class="brow l${n}" data-act="${act}" data-lvl="${k}">
+    <span class="bpips" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>
+    <span class="btx"><b>${cap(k)}</b><small>${d}</small></span><span class="bplay" aria-hidden="true">▶</span></button>`).join("")}</div>`;
+}
 function showBattle() {
-  overlay(`<h2>Battle</h2>
-    <section class="mcard">
-      <h3><span class="mi">🤖</span>Vs bot <span class="netstatus">Items on: 🛡 ⭐ 💣</span></h3>
-      <div class="lvls">${[["easy", "Relaxed"], ["normal", "A fair fight"], ["hard", "Fast and fierce"]].map(([k, d]) =>
-        `<button class="btn alt" data-act="bot" data-lvl="${k}">${cap(k)}<small>${d}</small></button>`).join("")}</div>
-    </section>
-    <section class="mcard">
-      <h3><span class="mi">⚔</span>Vs a friend <span class="netstatus" id="netStatus"></span></h3>
+  if (!/^(bot|friend|team)$/.test(battleTab)) battleTab = "bot";
+  const tab = (k, icon, label) => `<button type="button" role="tab" data-act="btab" data-v="${k}" aria-selected="${battleTab === k}"><span>${icon}</span>${label}</button>`;
+  const body = battleTab === "bot" ? `
+      <p class="bdesc">Play the computer. Long words earn items: 🛡 ⭐ 💣</p>
+      ${lvlRows("bot", BOT_ROWS)}`
+    : battleTab === "friend" ? `
+      <p class="bdesc">Each of you plays on your own phone, on the same letters.</p>
       <button class="btn online bignew" data-act="create" disabled>New match<small>Get a link to send a friend</small></button>
-      <div class="joinrow"><input id="codeIn" class="online" maxlength="4" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" aria-label="Match code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
-    </section>
-    <section class="mcard">
-      <h3><span class="mi">👥</span>2v2 <span class="netstatus">Team up: cover, revive, team combos</span></h3>
-      <div class="lvls t2">${[["easy", "With bots"], ["normal", "With bots"], ["hard", "With bots"]].map(([k, d]) =>
-        `<button class="btn alt" data-act="team" data-lvl="${k}">${cap(k)}<small>${d}</small></button>`).join("")}</div>
+      <div class="bor"><span>or join a friend</span></div>
+      <div class="joinrow"><input id="codeIn" class="online" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Friend's 4-letter code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
+      <p class="netstatus" id="netStatus"></p>`
+    : `
+      <p class="bdesc">You and a teammate vs two rivals. Cover each other, revive, chain team combos.</p>
+      <h3 class="bsub">With bots</h3>
+      ${lvlRows("team", BOT_ROWS.map(([k, , n]) => [k, ["Bots go easy on you.", "Bots play fair.", "Bots play hard."][n - 1], n]))}
+      <h3 class="bsub">With friends</h3>
       <button class="btn alt online tnew" data-act="tcreate" disabled>New 2v2 match<small>Up to 4 friends · bots fill empty seats</small></button>
-    </section>
+      <p class="netstatus" id="netStatus"></p>`;
+  overlay(`<h2>Battle</h2>
+    <div class="btabs" role="tablist">${tab("bot", "🤖", "Bot")}${tab("friend", "⚔", "Friend")}${tab("team", "👥", "2v2")}</div>
+    <section class="bpane" role="tabpanel">${body}</section>
     <div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`, "battle");
   updateNetStatus();
 }
@@ -2391,6 +2441,7 @@ $("overlay").addEventListener("click", e => {
   else if (act === "tsnd") { sfx.wake(); sfx.toggle(); showSound(); btn.setAttribute("aria-pressed", String(!sfx.muted)); btn.innerHTML = sndIcon(); }
   else if (act === "profstats") showProfile({ run: showBoard, stats: true });
   else if (act === "battle") showBattle();
+  else if (act === "btab") { if (battleTab === btn.dataset.v) return; battleTab = btn.dataset.v; try { localStorage.setItem("tc-btab", battleTab); } catch {} showBattle(); }
   else if (act === "sndtoggle") { sfx.toggle(); showSound(); btn.textContent = sfx.muted ? "🔇 Sound: Off" : "🔊 Sound: On"; }
   else if (act === "pickav") pickAvatar(+btn.dataset.i);
   else if (act === "dicename") diceName();
@@ -2845,7 +2896,7 @@ menuBtn.addEventListener("click", () => {
 // finger, plays a sound that fits what it does, and a tiny buzz on Android.
 const START_ACTS = new Set(["daily", "solo", "bot", "create", "join", "rematch", "resume", "tutorial", "tutnext"]);
 const BACK_ACTS = new Set(["menu", "leave"]);
-const TICK_ACTS = new Set(["pace", "kbd", "snd", "mus", "lbtab", "lbpace"]);
+const TICK_ACTS = new Set(["btab", "pace", "kbd", "snd", "mus", "lbtab", "lbpace"]);
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest?.("button");
   if (!b || b.disabled || b.classList.contains("key")) return;
@@ -3516,9 +3567,9 @@ async function initNet() {
   joinFromLink();
 }
 function updateNetStatus() {
+  document.querySelectorAll(".online").forEach(x => x.disabled = !net);
   const el = $("netStatus");
   if (!el) return;
-  document.querySelectorAll(".online").forEach(x => x.disabled = !net);
   el.classList.toggle("busy", netState === "connecting");
   el.textContent = netState === "connecting" ? "Connecting for online play…"
     : netState === "local" ? "Online test mode: other tabs of this page in this browser."
