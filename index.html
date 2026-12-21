@@ -434,6 +434,67 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 @media (prefers-reduced-motion: reduce) { .tdeco i { animation: none; top: calc(var(--s) * 3); } .titlebg .hero i { animation: none; } }
 @media (max-height: 700px) { .titlebg .tag { display: block; font-size: 14px; } .tlogo { gap: 8px; } }
 @media (max-height: 600px) { .titlebg .tag { display: none; } .tplay { gap: 8px; } .titlebg .panel.home { gap: 8px; } .tav { width: 30px; height: 30px; font-size: 18px; } .tsnd { width: 38px; height: 38px; } }
+/* full-page menu screens */
+@media (max-width: 380px) { .sgroup .scap { padding-left: 0; } .sgroup .seg span { width: 74px; } }
+.titlebg .panel.page { position: relative; background: none; box-shadow: none; width: min(460px, 100%); min-height: 100%; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.titlebg .panel.page > * { margin-top: 0; margin-bottom: 0; }
+.pghead { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.pghead h2 { margin: 0 !important; font-size: clamp(22px, 7.6vw, 30px) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1 !important; min-width: 0; }
+.pgback { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #0b1a7a99; box-shadow: inset 0 0 0 2px #3a55ea; color: var(--text); cursor: pointer; }
+.pgback svg { width: 22px; height: 22px; }
+.pgback:active { transform: scale(.92); }
+.panel.page .pgfoot { margin-top: auto !important; padding-top: 6px; }
+.panel.page > .pgfoot:last-child { position: sticky; bottom: 0; z-index: 2; padding: 14px 0 2px; background: linear-gradient(#0b1a7a00, #0b1a7a 16px); }
+.pglead { color: #c8d2ff !important; font-size: 15px; }
+.titlebg .panel.endp { text-align: center; }
+.titlebg .panel.endp .pghead { justify-content: center; }
+.titlebg .panel.endp .pghead h2 { font-size: 40px !important; }
+.titlebg .panel.endp > p { margin-top: -6px !important; }
+@media (min-width: 640px) and (min-height: 640px) {
+  .titlebg .panel.page { min-height: 0; align-self: center; padding: 8px 0; }
+  .panel.page .pgfoot { margin-top: 8px !important; }
+}
+/* profile */
+.pcard { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #2a47e6, #142fb4); box-shadow: inset 0 0 0 2px #5b74ff, 0 8px 24px -10px #000a; overflow: hidden; }
+.pcard::after { content: ""; position: absolute; right: -30px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: #ffd23f1a; }
+.pcard .bigav { flex: none; width: 76px; height: 76px; font-size: 46px; box-shadow: 0 0 0 3px var(--hi), 0 6px 0 rgba(0,0,0,.3); }
+.pcinfo { display: grid; gap: 8px; min-width: 0; }
+.pcinfo > b { font: 24px/1.05 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pcchips span { padding: 3px 8px; border-radius: 999px; background: #0b1a7a99; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pcchips b { color: var(--text); margin-right: 2px; }
+
+.pfield { display: grid; gap: 6px; }
+.pflabel { display: flex; justify-content: space-between; align-items: baseline; font: 700 13px var(--sans); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.pflabel span:last-child:not(:first-child), #profCount { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 12px; }
+.pfrow { display: flex; gap: 8px; }
+.pfrow input { flex: 1; min-width: 0; font: 700 18px var(--sans); padding: 11px 14px; border-radius: 12px; border: 2px solid var(--line); background: rgba(0,0,0,.2); color: var(--text); }
+.pfrow input:focus { outline: none; border-color: var(--hi); }
+.pdice { flex: none; width: 50px; border-radius: 12px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 2px var(--line); font: 24px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; cursor: pointer; }
+.pdice:active { transform: rotate(-20deg) scale(.9); }
+.titlebg .panel.profile .avgrid { margin: -4px 0 0; gap: 8px; }
+.titlebg .panel.profile .avgrid button { font-size: 28px; border-radius: 12px; }
+/* settings */
+.sgroup { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px #2a43d6; }
+.sgroup h3 { margin: 0 0 2px; font: 700 13px var(--sans); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.scap { margin: -2px 0 4px !important; padding-left: 92px; font-size: 12.5px; line-height: 1.35; color: var(--muted) !important; }
+.scap b { color: var(--text); }
+/* battle */
+.mcard h3 .mi { font-size: 16px; margin-right: -2px; }
+.titlebg .panel.battle .mcard + .mcard { margin-top: 0; }
+/* live logo on the home screen */
+.titlebg .hero b { display: grid; place-items: center; font: clamp(18px, 6vw, 28px)/1 var(--display); color: #ffffff14; border-radius: 6px; transition: background .15s, color .15s, transform .15s; }
+.titlebg .hero b.lit { background: var(--hi); color: var(--ink); box-shadow: inset 0 -3px 0 #d9b300, 0 0 14px #ffd23f88; transform: translateY(-2px); }
+.titlebg .hero b.pop { animation: demopop .45s ease-in forwards; }
+@keyframes demopop { 40% { transform: scale(1.18); } 100% { transform: scale(.2); opacity: 0; } }
+.demopts { place-self: center; z-index: 2; font: 18px/1 var(--display); color: var(--hi); text-shadow: 0 2px 0 #0b1670; pointer-events: none; animation: demopts .65s ease-out forwards; white-space: nowrap; }
+@keyframes demopts { from { translate: 0 0; opacity: 1; } to { translate: 0 -36px; opacity: 0; } }
+.titlebg .hero { position: relative; }
+.tlogo { position: relative; }
+.tlogo::before { content: ""; position: absolute; left: 50%; top: 42%; width: 130%; aspect-ratio: 1.6; translate: -50% -50%; background: radial-gradient(closest-side, #5d7cff66, #3a55ea22 60%, transparent); pointer-events: none; z-index: -1; }
+.overlay.ishome::before { content: ""; position: fixed; left: 50%; top: 28%; width: 220vmax; height: 220vmax; translate: -50% -50%; background: repeating-conic-gradient(from 0deg, #ffffff09 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent 70%); mask: radial-gradient(closest-side, #000 10%, transparent 70%); animation: rays 90s linear infinite; pointer-events: none; }
+@keyframes rays { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .overlay.ishome::before { animation: none; } }
 .copied { color: #6ff3ff; font-weight: 700; font-size: 14px; margin-top: 6px; min-height: 18px; }
 .newhere span { margin-left: auto; color: var(--hi); font-weight: 800; }
 .btn.playbtn { min-height: 62px; display: grid; place-items: center; gap: 3px; font: 22px/1 var(--display); padding: 10px 16px 12px; }
@@ -1845,14 +1906,37 @@ function overlay(html, cls = "") {
   if (html != null) {
     const b = $("ovBody"), title = (html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/) || [])[1] || cls;
     const same = !$("overlay").dataset.was ? false : b.dataset.screen === cls + "|" + title || cls === "count" && b.dataset.cls === "count";
-    const isTitle = /^(home|welcome)$/.test(cls);
-    $("overlay").classList.toggle("titlebg", isTitle); if (isTitle) titleDeco();
-    b.className = "panel " + cls; b.innerHTML = html; delete b.dataset.n; b.dataset.cls = cls; b.dataset.screen = cls + "|" + title;
+    const isPage = PAGES.test(cls), isTitle = isPage || cls === "home" || cls === "welcome";
+    $("overlay").classList.toggle("titlebg", isTitle); $("overlay").classList.toggle("ishome", cls === "home"); if (isTitle) titleDeco();
+    b.className = "panel " + cls + (isPage ? " page" : ""); b.innerHTML = html;
+    if (isPage) pageHead(b);
+    if (cls === "home") heroDemo();  delete b.dataset.n; b.dataset.cls = cls; b.dataset.screen = cls + "|" + title;
     $("overlay").dataset.was = "1";
     // a quick rise-in each time the screen changes (not on every countdown number)
     if (!same && !reduceMotion) b.animate([{ opacity: 0, transform: "translateY(14px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.3,1.2)" });
     if (!same) b.querySelectorAll(".menu > *, .modes > *, .tplay > *, .extras > *").forEach((el, i) => !reduceMotion && el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 40 + i * 35, easing: "ease-out", fill: "backwards" }));
   }
+}
+// Menu screens are full pages with one layout: a header (← and the title),
+// the content, then the main buttons pinned to the bottom.
+const PAGES = /^(profile|battle|settings|rulesp|statsp|lobby|endp|readyp)$/;
+function pageHead(b) {
+  const h = b.querySelector(":scope > h2"); if (!h) return;
+  const back = [...b.querySelectorAll(".menu .btn.alt")].find(x => /^(Back|Cancel)$/.test(x.textContent.trim()));
+  const head = document.createElement("div"); head.className = "pghead";
+  if (back) {
+    const bb = document.createElement("button"); bb.type = "button"; bb.className = "pgback"; bb.setAttribute("aria-label", back.textContent.trim());
+    Object.assign(bb.dataset, back.dataset);
+    bb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    head.append(bb); const m = back.parentElement; back.remove(); if (m.classList.contains("menu") && !m.children.length) m.remove();
+  }
+  else if (b.classList.contains("settings")) {   // "Done" stays as the main button; ← too, like every page
+    const bb = document.createElement("button"); bb.type = "button"; bb.className = "pgback"; bb.dataset.act = "menu"; bb.setAttribute("aria-label", "Back");
+    bb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    head.append(bb);
+  }
+  h.replaceWith(head); head.append(h);
+  const m = b.querySelector(":scope > .menu"); if (m) m.classList.add("pgfoot");
 }
 // Home screen: the logo is a little crossword (TYPE runs down into CROSSFIRE),
 // then the three ways to play, most direct first, then a row of extras.
@@ -1863,10 +1947,42 @@ const HERO = (() => {
     if (r === 3) { ch = "CROSSFIRE"[c]; cls = c === 8 ? "x" : ""; }
     else if (c === 8) { ch = "TYP"[r]; cls = "y"; }
     else if (r === 2 && c === 2) { ch = "Q"; cls = "j"; }
-    cells.push(ch ? `<i class="${cls}" style="--i:${r === 3 ? c + 3 : r}">${ch}</i>` : "<b></b>");
+    cells.push(ch ? `<i class="${cls}" style="--i:${r === 3 ? c + 3 : r}">${ch}</i>` : `<b data-rc="${r * 9 + c}">${"ABDEGHKLMNORSTUW"[(r * 7 + c * 5) % 16]}</b>`);
   }
   return cells.join("");
 })();
+// Attract mode on the home screen: a word lights up in the logo's empty squares,
+// one letter at a time like a swipe, then pops for points, as in the game.
+let demoTimer = 0;
+const DEMO_H = ["ZAP", "WORD", "JUNK", "FIRE", "COMBO", "BLAST", "SPELL", "SWIPE", "CLEAR", "QUICK", "BURY", "RIVAL", "WIN"], DEMO_V = ["ZAP", "WIN", "HIT", "POW", "BAM", "YES"];
+function heroDemo() {
+  clearInterval(demoTimer);
+  if (reduceMotion) return;
+  let k = 0;
+  const run = () => {
+    const hero = document.querySelector(".panel.home .hero");
+    if (!hero || $("overlay").hidden) { clearInterval(demoTimer); return; }
+    if (document.hidden || hero.querySelector("b.lit")) return;
+    k++;
+    const vert = k % 3 === 0, word = (vert ? DEMO_V : DEMO_H)[Math.floor(Math.random() * (vert ? DEMO_V : DEMO_H).length)];
+    let cells;
+    if (vert) { const c = Math.floor(Math.random() * 8); cells = [0, 1, 2].map(r => r * 9 + c); }
+    else { const r = Math.floor(Math.random() * 3), c0 = Math.floor(Math.random() * (9 - word.length)); cells = [...word].map((_, i) => r * 9 + c0 + i); }
+    const els = cells.map(i => hero.querySelector(`b[data-rc="${i}"]`));
+    if (els.some(e => !e)) return;
+    els.forEach((e, i) => { e.textContent = word[i]; setTimeout(() => e.classList.add("lit"), 140 * i); });
+    const done = 140 * els.length + 450;
+    setTimeout(() => {
+      els.forEach(e => e.classList.add("pop"));
+      const last = els[els.length - 1], pts = document.createElement("span");
+      pts.className = "demopts"; pts.textContent = "+" + word.length * 50;
+      pts.style.gridArea = `${Math.floor(+last.dataset.rc / 9) + 1} / ${+last.dataset.rc % 9 + 1}`; hero.append(pts);
+      setTimeout(() => { pts.remove(); els.forEach(e => { e.classList.remove("lit", "pop"); e.textContent = "ABDEGHKLMNORSTUW"[Math.floor(Math.random() * 16)]; }); }, 650);
+    }, done);
+  };
+  setTimeout(run, 1400);
+  demoTimer = setInterval(run, 3400);
+}
 // ---------------------------------------------------------------------------
 // Daily challenge: one board a day, the same for everyone (seeded by the date),
 // 3 minutes to score as much as you can. The first run of the day is the one
@@ -1980,15 +2096,32 @@ let profileNext = null, profilePick = 0;
 function showProfile(next) {
   profileNext = next || null; profilePick = myAvatar;
   const first = !hasProfile() && next && !next.stats;
+  const s = loadStats(), wins = Object.values(s.wins).reduce((a, b) => a + b, 0);
+  const chip = (v, l) => `<span><b>${v}</b>${l}</span>`;
   overlay(`<h2>${first ? "Before you play online" : "Your profile"}</h2>
-    <p>${first ? "Pick a name and an animal. Your friends see them in matches." : "Your friends see this in online matches."}</p>
-    <div class="profprev"><span class="bigav" id="profAv">${AVATARS[myAvatar]}</span><b id="profPrevName">${esc(myName)}</b></div>
-    <label class="profname">Name <input id="profName" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(hasProfile() ? myName : "")}" placeholder="${esc(myName)}"></label>
+    ${first ? `<p class="pglead">Pick a name and an animal. Your friends see them in matches.</p>` : ""}
+    <div class="pflabel"><span>How friends see you</span></div>
+    <div class="pcard">
+      <span class="bigav" id="profAv">${AVATARS[myAvatar]}</span>
+      <div class="pcinfo"><b id="profPrevName">${esc(myName)}</b>
+        <div class="pcchips">${chip(s.games, s.games === 1 ? " game" : " games")}${chip(wins, wins === 1 ? " win" : " wins")}${chip("×" + s.bestChain, " combo")}</div></div>
+    </div>
+    <div class="pfield"><div class="pflabel"><label for="profName">Name</label><span id="profCount"></span></div>
+      <div class="pfrow"><input id="profName" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(hasProfile() ? myName : "")}" placeholder="${esc(myName)}">
+      <button type="button" class="pdice" data-act="dicename" aria-label="Random name">🎲</button></div></div>
+    <div class="pflabel"><span>Animal</span></div>
     <div class="avgrid" role="radiogroup" aria-label="Avatar">${AVATARS.map((a, i) => `<button type="button" role="radio" data-act="pickav" data-i="${i}" aria-checked="${i === myAvatar}" aria-label="Avatar ${i + 1}">${a}</button>`).join("")}</div>
     <div class="menu"><button class="btn" data-act="saveprof">${next?.label || "Save"}</button><button class="btn alt" data-act="${next?.stats ? "board" : next ? "menu" : "settings"}">${next ? "Cancel" : "Back"}</button></div>`, "profile");
-  const inp = $("profName");
-  inp.addEventListener("input", () => { $("profPrevName").textContent = inp.value.trim() || myName; });
+  const inp = $("profName"), upd = () => { $("profPrevName").textContent = inp.value.trim() || myName; $("profCount").textContent = `${inp.value.length}/14`; };
+  upd(); inp.addEventListener("input", upd);
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveProfile(); } });
+}
+const NAME_A = ["Swift", "Brave", "Lucky", "Sly", "Mighty", "Quick", "Clever", "Sneaky", "Happy", "Wild", "Cosmic", "Turbo"];
+const NAME_B = ["Fox", "Panda", "Tiger", "Frog", "Octopus", "Owl", "Penguin", "Koala", "Unicorn", "Dragon", "Monkey", "Bunny"];
+function diceName() {
+  const inp = $("profName"); if (!inp) return;
+  inp.value = `${NAME_A[Math.floor(Math.random() * NAME_A.length)]} ${NAME_B[profilePick]}`.slice(0, 14);
+  inp.dispatchEvent(new Event("input"));
 }
 function pickAvatar(i) {
   profilePick = i;
@@ -2014,20 +2147,20 @@ function needProfile(label, run) {
 function showBattle() {
   overlay(`<h2>Battle</h2>
     <section class="mcard">
-      <h3>Vs bot <span class="netstatus">Items on: 🛡 ⭐ 💣</span></h3>
+      <h3><span class="mi">🤖</span>Vs bot <span class="netstatus">Items on: 🛡 ⭐ 💣</span></h3>
       <div class="lvls">${[["easy", "Relaxed"], ["normal", "A fair fight"], ["hard", "Fast and fierce"]].map(([k, d]) =>
         `<button class="btn alt" data-act="bot" data-lvl="${k}">${cap(k)}<small>${d}</small></button>`).join("")}</div>
     </section>
     <section class="mcard">
-      <h3>2v2 <span class="netstatus">Team up: cover, revive, team combos</span></h3>
+      <h3><span class="mi">⚔</span>Vs a friend <span class="netstatus" id="netStatus"></span></h3>
+      <button class="btn online bignew" data-act="create" disabled>New match<small>Get a link to send a friend</small></button>
+      <div class="joinrow"><input id="codeIn" class="online" maxlength="4" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" aria-label="Match code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
+    </section>
+    <section class="mcard">
+      <h3><span class="mi">👥</span>2v2 <span class="netstatus">Team up: cover, revive, team combos</span></h3>
       <div class="lvls t2">${[["easy", "With bots"], ["normal", "With bots"], ["hard", "With bots"]].map(([k, d]) =>
         `<button class="btn alt" data-act="team" data-lvl="${k}">${cap(k)}<small>${d}</small></button>`).join("")}</div>
       <button class="btn alt online tnew" data-act="tcreate" disabled>New 2v2 match<small>Up to 4 friends · bots fill empty seats</small></button>
-    </section>
-    <section class="mcard">
-      <h3>Vs a friend <span class="netstatus" id="netStatus"></span></h3>
-      <button class="btn online bignew" data-act="create" disabled>New match<small>Get a link to send a friend</small></button>
-      <div class="joinrow"><input id="codeIn" class="online" maxlength="4" placeholder="Friend's code" autocomplete="off" autocapitalize="characters" aria-label="Match code" disabled><button class="btn alt online" data-act="join" disabled>Join</button></div>
     </section>
     <div class="menu"><button class="btn alt" data-act="menu">Back</button></div>`, "battle");
   updateNetStatus();
@@ -2087,24 +2220,28 @@ function titleDeco() {
 }
 function showSettings() {
   overlay(`<h2>Settings</h2>
-    <div class="menu">
-      <button type="button" class="profbtn" data-act="profile"><span class="whoav">${AVATARS[myAvatar]}</span><b>${esc(myName)}</b><span>Edit profile →</span></button>
+    <button type="button" class="profbtn" data-act="profile"><span class="whoav">${AVATARS[myAvatar]}</span><b>${esc(myName)}</b><span>Edit profile →</span></button>
+    <section class="sgroup"><h3>Game</h3>
       <div class="seg" role="group" aria-label="Junk speed"><span>Junk speed</span>${["slow", "normal", "fast"].map(k => `<button type="button" data-act="pace" data-v="${k}" aria-pressed="${pace === k}">${cap(k)}</button>`).join("")}</div>
+      <p class="scap" id="hintPace"></p>
       <div class="seg kbdset" role="group" aria-label="Keyboard"><span>Keyboard</span>${[["iphone", "Phone"], ["classic", "Compact"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-act="kbd" data-v="${k}" aria-pressed="${(kbdHidden ? "off" : kbdLayout) === k}">${l}</button>`).join("")}</div>
+      <p class="scap" id="hintKbd"></p>
+    </section>
+    <section class="sgroup"><h3>Audio</h3>
       <div class="seg" role="group" aria-label="Sound"><span>Sound</span><button type="button" data-act="snd" data-v="on" aria-pressed="${!sfx.muted}">On</button><button type="button" data-act="snd" data-v="off" aria-pressed="${sfx.muted}">Off</button></div>
       <div class="seg" role="group" aria-label="Music"><span>Music</span><button type="button" data-act="mus" data-v="on" aria-pressed="${sfx.musicOn}">On</button><button type="button" data-act="mus" data-v="off" aria-pressed="${!sfx.musicOn}">Off</button></div>
-      <p class="hint" id="setHint"></p>
-      <button class="btn" data-act="menu">Done</button>
-    </div>`);
+    </section>
+    <div class="menu"><button class="btn" data-act="menu">Done</button></div>`, "settings");
 }
 // What the selected settings mean, in plain words, under the buttons.
 function setHint() {
-  const el = $("setHint"); if (!el) return;
+  const el = $("hintPace"); if (!el) return;
   const first = PACES[pace][0] / 1000;
-  const kb = kbdHidden ? "Off: no keyboard, swipe words. Biggest board."
-    : kbdLayout === "classic" ? "Compact: three rows, ⌫ on the left and Enter on the right. A bit more room for the board."
-    : "Phone: like your phone's keyboard, ⌫ next to M and a wide Enter below.";
-  el.innerHTML = `<b>Junk speed:</b> even if nobody attacks you, one of your squares turns into black junk every <b>${first} s</b> at the start, and a little more often as the game goes on. ${cap(pace)} is ${pace === "slow" ? "the most relaxed" : pace === "fast" ? "the hardest" : "in between"}. Online, the player who made the code picks it.<br><b>Keyboard:</b> ${kb}`;
+  const kb = kbdHidden ? "No keyboard: swipe words. Biggest board."
+    : kbdLayout === "classic" ? "Three rows, ⌫ left and Enter right. A bit more room for the board."
+    : "Like your phone's keyboard: ⌫ next to M, wide Enter below.";
+  el.innerHTML = `A junk square drips in every <b>${first} s</b> at the start, a little faster later. ${pace === "slow" ? "Most relaxed." : pace === "fast" ? "Hardest." : "In between."} Online, the match maker picks.`;
+  $("hintKbd").textContent = kb;
 }
 function showRules() {
   const card = (icon, title, body) => `<li><span class="ri">${icon}</span><div><b>${title}</b><p>${body}</p></div></li>`;
@@ -2220,7 +2357,7 @@ function showEnd(title, line, official) {
     overlay(`<h2 class="${cls2}">${esc(title)}</h2><p>${line}</p>${teamEndHTML()}
       ${(me.bests || []).map(b => `<span class="newbest">★ New best: ${esc(b)}</span>`).join("")}
       ${teamRematchStatusHTML()}
-      <div class="menu">${teamRematchBtnHTML()}<button class="btn alt" data-act="${team.online ? "leave" : "menu"}">${team.online ? "Leave match" : "Menu"}</button></div>${missedHTML()}`);
+      <div class="menu">${teamRematchBtnHTML()}<button class="btn alt" data-act="${team.online ? "leave" : "menu"}">${team.online ? "Leave match" : "Menu"}</button></div>${missedHTML()}`, "endp");
     return;
   }
   const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
@@ -2235,7 +2372,7 @@ function showEnd(title, line, official) {
     ${mode === "daily" ? dailyResHTML(official) : ""}
     ${versus() ? emojiBarHTML() : missedHTML()}
     ${mode === "online" ? rematchStatusHTML() : ""}
-    <div class="menu">${buttons}</div>${versus() ? missedHTML() : ""}${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`);
+    <div class="menu">${buttons}</div>${versus() ? missedHTML() : ""}${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`, "endp");
 }
 
 $("overlay").addEventListener("click", e => {
@@ -2256,6 +2393,7 @@ $("overlay").addEventListener("click", e => {
   else if (act === "battle") showBattle();
   else if (act === "sndtoggle") { sfx.toggle(); showSound(); btn.textContent = sfx.muted ? "🔇 Sound: Off" : "🔊 Sound: On"; }
   else if (act === "pickav") pickAvatar(+btn.dataset.i);
+  else if (act === "dicename") diceName();
   else if (act === "saveprof") saveProfile();
   else if (act === "invite") shareInvite(false);
   else if (act === "copycode") shareInvite(true);
@@ -2875,7 +3013,7 @@ function tutFinish() {
       <li>Every 3+ letter word sends junk at your opponent: 3 letters send 1 square, 4 send 2, 5+ send 4. Combos add extra. Junk turns random letters black.</li>
       <li>Junk heading your way lands after 3 s. Your words cancel it first. A little junk also drips in over time. Each junk square costs 1 HP; 0 HP and you lose.</li>
     </ul>
-    <div class="menu"><button class="btn" data-act="solo">Play solo</button><button class="btn alt" data-act="bot" data-lvl="easy">Play the Easy bot</button><button class="btn alt" data-act="menu">Menu</button></div>`);
+    <div class="menu"><button class="btn" data-act="solo">Play solo</button><button class="btn alt" data-act="bot" data-lvl="easy">Play the Easy bot</button><button class="btn alt" data-act="menu">Menu</button></div>`, "readyp");
 }
 $("coachSkip").addEventListener("click", () => { $("coachSkip").blur(); tutFinish(); });
 
@@ -4087,7 +4225,7 @@ function teamPresence() {
 window.__game = {
   get me() { return me; }, get bot() { return bot; }, get team() { return team; }, get phase() { return phase; }, get mode() { return mode; },
   get code() { return code; }, get matchPace() { return matchPace; }, get netState() { return netState; }, get relaxed() { return relaxed; },
-  DICT, SEEDS, SEED_SET, Board,
+  DICT, SEEDS, SEED_SET, Board, lose: () => lose(),
 };
 
 // Idle board behind the menu.
