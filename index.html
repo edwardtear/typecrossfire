@@ -529,7 +529,7 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 @keyframes demohold { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(-4px) scale(1.04); } }
 @keyframes demopop { 0% { transform: translateY(-2px); } 30% { transform: translateY(-6px) scale(1.12); opacity: 1; } 100% { transform: translateY(-18px) scale(.7); opacity: 0; } }
 @keyframes demoback { from { opacity: 0; transform: scale(.75); } to { opacity: 1; transform: none; } }
-.demopts { place-self: center; z-index: 2; font: 18px/1 var(--display); color: var(--hi); text-shadow: 0 2px 0 #0b1670; pointer-events: none; animation: demopts .9s cubic-bezier(.2,.7,.3,1) forwards; white-space: nowrap; }
+.demopts { position: absolute; display: grid; place-items: center; z-index: 2; font: 18px/1 var(--display); color: var(--hi); text-shadow: 0 2px 0 #0b1670; pointer-events: none; animation: demopts .9s cubic-bezier(.2,.7,.3,1) forwards; white-space: nowrap; }
 @keyframes demopts { 0% { translate: 0 4px; opacity: 0; scale: .7; } 20% { opacity: 1; scale: 1.1; } 100% { translate: 0 -40px; opacity: 0; scale: 1; } }
 .titlebg .hero { position: relative; }
 .tlogo { position: relative; }
@@ -4726,7 +4726,8 @@ function heroDemo() {
       els.forEach((e, i) => setTimeout(() => e.classList.add("pop"), 45 * i));
       const end = els[els.length - 1], pts = document.createElement("span");
       pts.className = "demopts"; pts.textContent = "+" + word.length * 50;
-      pts.style.gridArea = `${Math.floor(+end.dataset.rc / 9) + 1} / ${+end.dataset.rc % 9 + 1}`; hero.append(pts);
+      // float over the last square; as a grid item it would push the other squares along
+      pts.style.cssText = `left:${end.offsetLeft}px;top:${end.offsetTop}px;width:${end.offsetWidth}px;height:${end.offsetHeight}px`; hero.append(pts);
       later(POP + 45 * els.length, () => {
         pts.remove();
         els.forEach(e => { e.classList.remove("lit", "hold", "pop"); e.textContent = "ABDEGHKLMNORSTUW"[Math.floor(Math.random() * 16)]; e.classList.add("back"); });
