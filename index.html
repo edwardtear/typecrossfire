@@ -520,12 +520,17 @@ body.dailyrun .scoresub #level.urgent { color: #ff5a4e; animation: pulse .5s eas
 .lrule b { color: var(--text); }
 .lrule small { margin-left: auto; color: var(--muted); font-size: 12px; }
 /* live logo on the home screen */
-.titlebg .hero b { display: grid; place-items: center; font: clamp(18px, 6vw, 28px)/1 var(--display); color: #ffffff14; border-radius: 6px; transition: background .15s, color .15s, transform .15s; }
-.titlebg .hero b.lit { background: var(--hi); color: var(--ink); box-shadow: inset 0 -3px 0 #d9b300, 0 0 14px #ffd23f88; transform: translateY(-2px); }
-.titlebg .hero b.pop { animation: demopop .45s ease-in forwards; }
-@keyframes demopop { 40% { transform: scale(1.18); } 100% { transform: scale(.2); opacity: 0; } }
-.demopts { place-self: center; z-index: 2; font: 18px/1 var(--display); color: var(--hi); text-shadow: 0 2px 0 #0b1670; pointer-events: none; animation: demopts .65s ease-out forwards; white-space: nowrap; }
-@keyframes demopts { from { translate: 0 0; opacity: 1; } to { translate: 0 -36px; opacity: 0; } }
+.titlebg .hero b { display: grid; place-items: center; font: clamp(18px, 6vw, 28px)/1 var(--display); color: #ffffff14; border-radius: 6px; transition: background .4s ease, color .3s ease, box-shadow .5s ease; }
+.titlebg .hero b.lit { background: var(--hi); color: var(--ink); box-shadow: inset 0 -3px 0 #d9b300, 0 0 10px #ffd23f55; animation: demolit .42s cubic-bezier(.3,1.6,.5,1) both; }
+.titlebg .hero b.lit.hold { box-shadow: inset 0 -3px 0 #d9b300, 0 0 22px #ffd23faa; animation: demohold 1s ease-in-out both; }
+.titlebg .hero b.lit.pop { animation: demopop .65s cubic-bezier(.4,0,.2,1) forwards; }
+.titlebg .hero b.back { animation: demoback .6s ease-out both; }
+@keyframes demolit { from { transform: scale(.82); } 60% { transform: translateY(-3px) scale(1.08); } to { transform: translateY(-2px); } }
+@keyframes demohold { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(-4px) scale(1.04); } }
+@keyframes demopop { 0% { transform: translateY(-2px); } 30% { transform: translateY(-6px) scale(1.12); opacity: 1; } 100% { transform: translateY(-18px) scale(.7); opacity: 0; } }
+@keyframes demoback { from { opacity: 0; transform: scale(.75); } to { opacity: 1; transform: none; } }
+.demopts { place-self: center; z-index: 2; font: 18px/1 var(--display); color: var(--hi); text-shadow: 0 2px 0 #0b1670; pointer-events: none; animation: demopts .9s cubic-bezier(.2,.7,.3,1) forwards; white-space: nowrap; }
+@keyframes demopts { 0% { translate: 0 4px; opacity: 0; scale: .7; } 20% { opacity: 1; scale: 1.1; } 100% { translate: 0 -40px; opacity: 0; scale: 1; } }
 .titlebg .hero { position: relative; }
 .tlogo { position: relative; }
 .tlogo::before { content: ""; position: absolute; left: 50%; top: 42%; width: 130%; aspect-ratio: 1.6; translate: -50% -50%; background: radial-gradient(closest-side, #5d7cff66, #3a55ea22 60%, transparent); pointer-events: none; z-index: -1; }
@@ -4694,32 +4699,42 @@ const HERO = (() => {
 let demoTimer = 0;
 const DEMO_H = ["ZAP", "WORD", "JUNK", "FIRE", "COMBO", "BLAST", "SPELL", "SWIPE", "CLEAR", "QUICK", "BURY", "RIVAL", "WIN"], DEMO_V = ["ZAP", "WIN", "HIT", "POW", "BAM", "YES"];
 function heroDemo() {
-  clearInterval(demoTimer);
+  clearTimeout(demoTimer);
   if (reduceMotion) return;
-  let k = 0;
+  // One calm cycle per word, chained so the rhythm never skips:
+  // letters light one by one (soft bounce), the word holds and glows, lifts away,
+  // the squares fade back in, then a short rest before the next word.
+  const STEP = 230, HOLD = 1000, POP = 650, BACK = 600, REST = 1500;
+  let k = 0, last = -1;
+  const later = (ms, f) => { demoTimer = setTimeout(f, ms); };
   const run = () => {
     const hero = document.querySelector(".panel.home .hero");
-    if (!hero || $("overlay").hidden) { clearInterval(demoTimer); return; }
-    if (document.hidden || hero.querySelector("b.lit")) return;
+    if (!hero || $("overlay").hidden) return;
+    if (document.hidden) return later(800, run);
     k++;
-    const vert = k % 3 === 0, word = (vert ? DEMO_V : DEMO_H)[Math.floor(Math.random() * (vert ? DEMO_V : DEMO_H).length)];
+    const vert = k % 3 === 0, list = vert ? DEMO_V : DEMO_H;
+    let word; do word = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && word === last); last = word;
     let cells;
     if (vert) { const c = Math.floor(Math.random() * 8); cells = [0, 1, 2].map(r => r * 9 + c); }
     else { const r = Math.floor(Math.random() * 3), c0 = Math.floor(Math.random() * (9 - word.length)); cells = [...word].map((_, i) => r * 9 + c0 + i); }
     const els = cells.map(i => hero.querySelector(`b[data-rc="${i}"]`));
-    if (els.some(e => !e)) return;
-    els.forEach((e, i) => { e.textContent = word[i]; setTimeout(() => e.classList.add("lit"), 140 * i); });
-    const done = 140 * els.length + 450;
-    setTimeout(() => {
-      els.forEach(e => e.classList.add("pop"));
-      const last = els[els.length - 1], pts = document.createElement("span");
+    if (els.some(e => !e)) return later(300, run);
+    els.forEach((e, i) => setTimeout(() => { e.classList.remove("back"); e.textContent = word[i]; e.classList.add("lit"); }, STEP * i));
+    const lit = STEP * els.length + 120;
+    setTimeout(() => els.forEach(e => e.classList.add("hold")), lit);
+    later(lit + HOLD, () => {
+      els.forEach((e, i) => setTimeout(() => e.classList.add("pop"), 45 * i));
+      const end = els[els.length - 1], pts = document.createElement("span");
       pts.className = "demopts"; pts.textContent = "+" + word.length * 50;
-      pts.style.gridArea = `${Math.floor(+last.dataset.rc / 9) + 1} / ${+last.dataset.rc % 9 + 1}`; hero.append(pts);
-      setTimeout(() => { pts.remove(); els.forEach(e => { e.classList.remove("lit", "pop"); e.textContent = "ABDEGHKLMNORSTUW"[Math.floor(Math.random() * 16)]; }); }, 650);
-    }, done);
+      pts.style.gridArea = `${Math.floor(+end.dataset.rc / 9) + 1} / ${+end.dataset.rc % 9 + 1}`; hero.append(pts);
+      later(POP + 45 * els.length, () => {
+        pts.remove();
+        els.forEach(e => { e.classList.remove("lit", "hold", "pop"); e.textContent = "ABDEGHKLMNORSTUW"[Math.floor(Math.random() * 16)]; e.classList.add("back"); });
+        later(BACK + REST, run);
+      });
+    });
   };
-  setTimeout(run, 1400);
-  demoTimer = setInterval(run, 3400);
+  later(1200, run);
 }
 // ---------------------------------------------------------------------------
 // Daily challenge: one board a day, the same for everyone (seeded by the date),
