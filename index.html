@@ -821,6 +821,7 @@ body.tdown #board { filter: grayscale(.85) brightness(.7); }
 .dmg.heal { color: #9dffb0; font-size: 20px; }
 .dmg.small { font-size: 16px; }
 .dmg.crit { font-size: 34px; color: var(--hi); }
+.burst .bsub { display: table; margin: 8px auto 0; padding: 4px 12px; border-radius: 99px; background: rgba(11,22,112,.88); box-shadow: 0 2px 0 var(--ink); font: 800 clamp(13px, 3.8vw, 17px)/1.2 var(--sans); letter-spacing: .04em; color: #fff; -webkit-text-fill-color: #fff; -webkit-text-stroke: 0; text-shadow: none; }
 .burst.ko { font-size: clamp(48px, 18vw, 96px); color: var(--hi); -webkit-text-stroke: 2px #0b1670; }
 @media (max-width: 699px) {
   .hpbar { grid-column: 1 / -1; grid-row: 2; gap: 8px; --trk: 14px; }
@@ -4394,12 +4395,29 @@ function shakeScreen(px) {
   w.classList.remove("shaking"); w.offsetWidth; w.classList.add("shaking");
 }
 function hitFlash() { const w = $("well"); w.classList.add("hit"); setTimeout(() => w.classList.remove("hit"), 220); }
+// Headline callouts (combo, praise, critical, items) that land within a moment of each
+// other merge into one: the most important one big, up to two others as a small line.
+// Positional ones (go, ko, hit, cross) show straight away.
+let heads = [], headT = 0;
+const headRank = (text, cls) => /^item/.test(cls) ? 4 : /^CRITICAL/.test(text) ? 3 : /^praise/.test(cls) ? 1 : 2;
 function burst(text, cls = "") {
   if (reduceMotion) return;
+  if (cls && !/^(item|praise)/.test(cls)) return showBurst(text, cls);
+  heads.push({ text, cls, r: headRank(text, cls), i: heads.length });
+  if (!headT) headT = setTimeout(flushHeads, 110);
+}
+function flushHeads() {
+  const list = heads.sort((a, b) => b.r - a.r || a.i - b.i); heads = []; headT = 0;
+  if (!list.length) return;
+  const [top, ...rest] = list, sub = (rest.length > 2 ? rest.filter(h => h.r > 1) : rest).slice(0, 2).map(h => h.text);
+  showBurst(top.text, top.cls, sub.join(" · "));
+}
+function showBurst(text, cls = "", sub = "") {
   const el = document.createElement("div");
   el.className = "burst " + cls; el.textContent = text;
+  if (sub) { const s = document.createElement("span"); s.className = "bsub"; s.textContent = sub; el.appendChild(s); }
   boardEl.appendChild(el);
-  setTimeout(() => el.remove(), 950);
+  setTimeout(() => el.remove(), sub ? 1250 : 950);
 }
 function sparks(tiles, color) {
   if (reduceMotion) return;
@@ -5195,7 +5213,7 @@ function showRuleLine() {
 function clearView() {
   for (const el of tileEls.values()) el.remove();
   tileEls.clear();
-  boardEl.querySelectorAll(".spark,.burst").forEach(el => el.remove());
+  boardEl.querySelectorAll(".spark,.burst").forEach(el => el.remove()); heads = []; clearTimeout(headT); headT = 0;
   $("words").innerHTML = "";
   typed = ""; rowTimer = 0; pausedElapsed = null; pick = null; swipe = null;
   document.body.classList.remove("paused");
@@ -5407,7 +5425,9 @@ function fxGold(at) {
   fxAt("gold", at, (F, x, y) => {
     F.starNova(x, y, { r: 74 * k });
     for (let i = 0; i < 4; i++) F.later(i * 90, () => F.kira(x + F.rnd(-44, 44) * k, y + F.rnd(-34, 34) * k, { r: 10 * k }));
-    F.sfx("kiraan", x, y - 42 * k, { size: 118 * k, rot: -0.1 });
+    // keep the word clear of the headline callout, which sits about 40% down the board
+    const bb = boardEl.getBoundingClientRect(), mid = bb.top + scrollY + bb.height * .4, near = Math.abs(y - 42 * k - mid) < 70 * k;
+    F.sfx("kiraan", x, near ? (y < mid ? y - 100 * k : y + 70 * k) : y - 42 * k, { size: 118 * k, rot: -0.1 });
   });
 }
 function fxShield(blocked) {
