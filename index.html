@@ -451,7 +451,21 @@ body.dailyrun .scoresub #level.urgent { color: var(--fire-text); animation: puls
 .titlebg .panel.endp { text-align: center; }
 .titlebg .panel.endp .pghead { justify-content: center; }
 .titlebg .panel.endp .pghead h2 { font-size: 40px !important; }
+.titlebg .panel.endp .pghead h2.lt { font-size: min(40px, 9vw) !important; }
 .titlebg .panel.endp > p { margin-top: -6px !important; }
+.endp.won::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -60px; width: 420px; max-width: 110%; height: 300px; translate: -50% 0; background: radial-gradient(closest-side, #ffffff38, transparent); pointer-events: none; }
+.endp.won .pghead h2 { text-shadow: 0 3px 0 var(--ink); animation: wonpop .6s cubic-bezier(.3, 1.6, .5, 1); overflow: visible; }
+@keyframes wonpop { 0% { transform: scale(1.7) rotate(-5deg); } 60% { transform: scale(.95) rotate(1deg); } }
+.topword { display: grid; gap: 6px; justify-items: center; }
+.topword > span { color: var(--muted); font-size: 13px; }
+.topword > div { display: flex; gap: 4px; justify-content: center; width: 100%; }
+.topword i { font: 22px/1 var(--display); flex: 0 1 38px; min-width: 0; height: 42px; display: grid; place-items: center; background: var(--hi); color: var(--ink); border-radius: 7px; box-shadow: inset 0 -4px 0 #d9b300; }
+.topword.long i { font-size: 17px; }
+.endp .missed { margin-top: auto; }
+.endp .endscore { justify-content: center; gap: 30px; } .endp .endstats { align-self: center; }
+.titlebg .panel.endp > .newbest { align-self: center; }
+@media (max-height: 620px) { .endp .menu { display: grid; grid-template-columns: 1fr 1fr; } .endp .menu > :first-child:nth-last-child(3) { grid-column: 1 / -1; } .topword { gap: 3px; } .topword i { height: 32px; flex-basis: 30px; font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .endp.won .pghead h2 { animation: none; } }
 @media (min-width: 640px) and (min-height: 640px) {
   .titlebg .panel.page { min-height: 0; align-self: center; padding: 8px 0; }
   .panel.page .pgfoot { margin-top: 8px !important; }
@@ -653,9 +667,14 @@ body.dailyrun .scoresub #level.urgent { color: var(--fire-text); animation: puls
 .emofly b { font: 64px/1 system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
 .emofly b.gg { font: 44px/1 var(--display); color: var(--hi); -webkit-text-stroke: 2px var(--ink); }
 .emofly span { font-size: 12px; font-weight: 800; background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+/* on the results screen reactions pop up beside the title, clear of the numbers */
+.emofly.res b { font-size: 40px; } .emofly.res b.gg { font-size: 26px; } .emofly.res span { display: none; }
+.emofly.res { animation-name: emores; }
+@keyframes emores { 0% { transform: translateY(16px) scale(.3); opacity: 0; } 12% { transform: scale(1.2); opacity: 1; } 20% { transform: scale(1); } 80% { transform: translateY(-4px); opacity: 1; } 100% { transform: translateY(-14px) scale(.9); opacity: 0; } }
+@media (max-width: 360px) { .emofly.res b { font-size: 30px; } .emofly.res b.gg { font-size: 20px; } }
 .emofly.them span { background: var(--fire-btn); }
 @keyframes emofly { 0% { transform: translateY(30px) scale(.3); opacity: 0; } 12% { transform: translateY(0) scale(1.15); opacity: 1; } 20% { transform: scale(1); } 75% { opacity: 1; } 100% { transform: translateY(-90px) scale(.9); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .emofly { animation: emofade 2.6s linear forwards; } @keyframes emofade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
+@media (prefers-reduced-motion: reduce) { .emofly, .emofly.res { animation: emofade 2.6s linear forwards; } @keyframes emofade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
 .endscore div { display: grid; }
 .endscore b { font: 30px/1 var(--display); color: var(--text); }
 .endscore span { color: var(--muted); font-size: 13px; }
@@ -792,7 +811,7 @@ body.paused .tile { animation-play-state: paused !important; }
 .hpn b { overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
 .hpn span { font: 15px/1 var(--display); color: var(--hi); }
 .hpn small { font: 700 10px var(--sans); color: var(--muted); margin-left: 3px; }
-.track { position: relative; height: var(--trk, 16px); border-radius: 5px; background: var(--well); box-shadow: inset 0 0 0 2px #0a124f, 0 2px 0 #0b1670; overflow: hidden; }
+.track { position: relative; height: var(--trk, 20px); border-radius: 5px; background: var(--well); box-shadow: inset 0 0 0 2px #0a124f, 0 2px 0 #0b1670; overflow: hidden; }
 .track i { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 3px; width: 0; }
 .track .fill { background: linear-gradient(180deg, #9dffb0, #2fd06a 55%, #1fa653); box-shadow: inset 0 -3px 0 #0003, inset 0 2px 0 #fff6; transition: width .18s ease-out, background .3s; }
 .track .ghost { background: #fff; opacity: .85; transition: width .5s ease-in .45s; }
@@ -806,8 +825,21 @@ body.paused .tile { animation-play-state: paused !important; }
 @keyframes lowhp { 50% { box-shadow: inset 0 0 0 2px var(--fire), 0 0 16px #ff5a36aa; } }
 .hp.hit .track { animation: hpshake .35s cubic-bezier(.36,.07,.19,.97); }
 @keyframes hpshake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
-.hpinc { position: absolute; bottom: 0; right: 6px; height: var(--trk, 16px); display: flex; align-items: center; font: 800 10px/1 var(--sans); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; pointer-events: none; }
+.hpinc { position: absolute; bottom: 0; right: 6px; height: var(--trk, 20px); display: flex; align-items: center; font: 800 11px/1 var(--sans); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; pointer-events: none; }
 .hp.them .hpinc { left: 6px; right: auto; }
+/* Junk on its way to you: your name makes room for a red "−7 in 2s" that grows as
+   it gets close, and the board's own border turns red with a countdown strip. */
+.hpwarn { display: none; margin-right: auto; align-items: center; background: var(--fire-btn); color: #fff !important; font: 800 14px/1 var(--sans) !important; padding: 3px 8px; margin-block: -3px; border-radius: 7px; transform-origin: 0 100%; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); box-shadow: 0 2px 0 #8f1d13; position: relative; z-index: 2; }
+.hp.warned .hpwarn { display: flex; }
+.hp.warned .hpn b, .hp.warned .hpinc { display: none; }
+.hpwarn.near { transform: scale(1.1); } .hpwarn.now { transform: scale(1.22); }
+.hpwarn.big { background: #fff; color: #b3200f !important; box-shadow: 0 2px 0 var(--fire); }
+.threat { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 4px var(--fire), 0 0 26px #ff5a36aa; opacity: 0; transition: opacity .15s; }
+.threat i { position: absolute; left: 8px; right: 8px; top: 1px; height: 5px; border-radius: 3px; background: #ffe3dc; transform-origin: 0 50%; }
+.threat.now { animation: threat .3s ease-in-out infinite alternate; }
+@keyframes threat { to { box-shadow: inset 0 0 0 7px var(--fire), 0 0 34px #ff5a36; } }
+@media (prefers-reduced-motion: reduce) { .threat.now { animation: none; } .hpwarn { transition: none; } }
+@media (max-width: 360px), (max-height: 600px) { .hpbar { --trk: 14px !important; } }
 /* 2v2 */
 .hpbar.team { align-items: center; }
 .tside { display: grid; gap: 5px; min-width: 0; }
@@ -852,7 +884,7 @@ body.tdown #board { filter: grayscale(.85) brightness(.7); }
 .burst .bsub { display: table; margin: 8px auto 0; padding: 4px 12px; border-radius: 99px; background: rgba(11,22,112,.88); box-shadow: 0 2px 0 var(--ink); font: 800 clamp(13px, 3.8vw, 17px)/1.2 var(--sans); letter-spacing: .04em; color: #fff; -webkit-text-fill-color: #fff; -webkit-text-stroke: 0; text-shadow: none; }
 .burst.ko { font-size: clamp(48px, 18vw, 96px); color: var(--hi); -webkit-text-stroke: 2px #0b1670; }
 @media (max-width: 699px) {
-  .hpbar { grid-column: 1 / -1; grid-row: 2; gap: 8px; --trk: 14px; }
+  .hpbar { grid-column: 1 / -1; grid-row: 2; gap: 8px; --trk: 17px; }
   .hp { gap: 2px; }
   .hpn { font-size: 12px; }
   .hpn span { font-size: 13px; }
@@ -976,6 +1008,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       <div class="incomingbar" id="incomingCard" hidden><span class="lbl">Incoming</span><div class="incoming" id="incoming"></div><span id="incomingN"></span></div>
       <div class="boardbox" id="boardbox">
         <div class="well" id="well">
+          <div class="threat" id="threat" aria-hidden="true"><i></i></div>
           <div class="board" id="board"><div class="danger" id="danger"></div><div class="ghosts" id="ghosts"></div><svg class="route" id="route" aria-hidden="true"></svg></div>
           <div class="fuse" title="Junk on your board"><i id="timer"></i></div>
           <div class="coach" id="coach" hidden><div class="ct"><span id="coachStep"></span><button type="button" id="coachSkip">Skip tutorial</button></div><p id="coachText"></p></div>
@@ -4609,13 +4642,29 @@ function drawBar(el, hp, pend, lastKey) {
   el.classList.toggle("low", hp <= JUNK_LIMIT * .25);
   el.classList.toggle("mid", hp > JUNK_LIMIT * .25 && hp <= JUNK_LIMIT * .5);
 }
+// The warning for junk on its way to you. It reads the clock, so it runs every frame.
+function threatView(now) {
+  const n = phase === "playing" && versus() ? me.incomingB : 0, hp = $("hpMe"), t = $("threat");
+  hp?.classList.toggle("warned", n > 0);
+  if (!n) { if (t.style.opacity !== "0") { t.style.opacity = "0"; t.classList.remove("now"); } return; }
+  const ms = me.landAt ? Math.max(0, me.landAt - now) : WARN_MS, sec = Math.ceil(ms / 1000);
+  let w = hp.querySelector(".hpwarn");
+  if (!w) { w = document.createElement("span"); w.className = "hpwarn"; hp.querySelector(".hpn").prepend(w); }
+  const txt = `−${n} in ${sec}s`;
+  if (w.textContent !== txt) w.textContent = txt;
+  w.classList.toggle("near", sec === 2); w.classList.toggle("now", sec <= 1); w.classList.toggle("big", n >= BIG_HIT);
+  t.style.opacity = String(Math.min(1, .45 + .55 * (1 - ms / WARN_MS)));
+  t.classList.toggle("now", sec <= 1);
+  t.firstElementChild.style.transform = `scaleX(${Math.min(1, ms / WARN_MS)})`;
+}
 function hpView(now) {
   const bar = $("hpbar");
   const show = mode !== "tutorial" && mode !== "menu" && phase !== "menu" && phase !== "lobby";
   if (bar.hidden === show) { bar.hidden = !show; requestAnimationFrame(layout); }
-  if (!show) { hpState.me = hpState.opp = null; return; }
-  if (mode === "team" && team) { teamHud(true); teamHudView(now); return; }
+  if (!show) { hpState.me = hpState.opp = null; threatView(now); return; }
+  if (mode === "team" && team) { teamHud(true); teamHudView(now); threatView(now); return; }
   teamHud(false);
+  threatView(now);
   bar.classList.toggle("solo", !versus());
   const meHp = hpOf(me);
   $("hpMeName").textContent = versus() ? `${AVATARS[myAvatar]} ${myName || "You"}` : "Your HP";
@@ -5114,6 +5163,13 @@ function emoFly(i, them) {
   el.style.left = (them ? 68 : 12) + Math.random() * 14 + "%";
   el.style.top = 14 + Math.random() * 12 + "%";
   document.body.appendChild(el);
+  const h = phase === "over" && document.querySelector("#ovBody.endp h2");
+  if (h) {
+    el.classList.add("res");
+    const p = $("ovBody").getBoundingClientRect(), t = h.getBoundingClientRect(), w = el.offsetWidth;
+    el.style.left = (them ? Math.min(p.right, innerWidth - 2) - w : Math.max(p.left, 2)) + "px";
+    el.style.top = Math.max(4, t.top + t.height / 2 - el.offsetHeight / 2) + "px";
+  }
   setTimeout(() => el.remove(), 2700);
   if (them) { const hint = $("emoHint"); if (hint) hint.textContent = `${mode === "bot" ? "Bot" : oppName(findOpp())} sent ${e}`; sfx.note?.(them ? 7 : 4); buzz(15); }
 }
@@ -5140,6 +5196,11 @@ function checkOppEmoji(p) {
   if (emoSeen === null || s < emoSeen) { emoSeen = s; return; }
   if (s > emoSeen) { emoSeen = s; if (phase === "over" || phase === "lobby") emoFly(i, true); }
 }
+// The longest word you cleared, spelled out in tiles.
+function topWordHTML() {
+  const w = me.longest;
+  return w ? `<div class="topword${w.length > 8 ? " long" : ""}"><span>Your best word</span><div role="img" aria-label="${esc(w)}">${[...w.toUpperCase()].map(c => `<i>${c}</i>`).join("")}</div></div>` : "";
+}
 function showEnd(title, line, official) {
   let buttons;
   if (mode === "daily") buttons = `<button class="btn" data-act="share">Share score</button><button class="btn alt" data-act="daily">Practice this board</button><button class="btn alt" data-act="menu">Menu</button>`;
@@ -5147,28 +5208,32 @@ function showEnd(title, line, official) {
   else if (mode === "bot") buttons = `<button class="btn" data-act="bot" data-lvl="${bot.level}">Play again</button><button class="btn alt" data-act="menu">Menu</button>`;
   else buttons = `${rematchBtnHTML()}<button class="btn alt" data-act="leave">Leave match</button>`;
   const cls = title === "You win" ? "win" : title === "You lose" ? "lose" : "";
-  if (!me.recorded) { me.recorded = true; me.bests = recordGame(title); if (me.bests.length && title !== "You win") setTimeout(() => confetti(60), 250); }
+  if (!me.recorded) { me.recorded = true; me.bests = recordGame(title); if (me.bests.length && !versus()) setTimeout(() => confetti(60), 250); }
   if (mode === "team") {
     const cls2 = title === "Your team wins" ? "win" : title === "Your team loses" ? "lose" : "";
-    overlay(`<h2 class="${cls2}">${esc(title)}</h2><p>${line}</p>${teamEndHTML()}
+    overlay(`<h2 class="${cls2} lt">${esc(title)}</h2><p>${line}</p>${topWordHTML()}${teamEndHTML()}
       ${(me.bests || []).map(b => `<span class="newbest">★ New best: ${esc(b)}</span>`).join("")}
       ${teamRematchStatusHTML()}
-      <div class="menu">${teamRematchBtnHTML()}<button class="btn alt" data-act="${team.online ? "leave" : "menu"}">${team.online ? "Leave match" : "Menu"}</button></div>${missedHTML()}`, "endp");
+      ${missedHTML()}
+      <div class="menu">${teamRematchBtnHTML()}<button class="btn alt" data-act="${team.online ? "leave" : "menu"}">${team.online ? "Leave match" : "Menu"}</button></div>`, "endp");
+    $("ovBody").classList.toggle("won", cls2 === "win");
     return;
   }
   const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   if (versus() && !me.emoReset) { me.emoReset = true; emoSent = 0; if (mode === "bot") setTimeout(() => botEmoji(-1), 1500); }
-  const stats = stat("Longest", me.longest ? esc(me.longest.toUpperCase()) : "–")
-    + stat("Best combo", "×" + me.bestChain)
+  const stats = stat("Best combo", "×" + me.bestChain)
     + (versus() ? stat("Junk sent", me.sentB + me.sentR * COLS) + stat("Junk taken", me.junkIn) : "");
-  overlay(`<h2 class="${cls}">${esc(title)}</h2><p>${line}</p>
+  overlay(`<h2 class="${cls}${title.length > 10 ? " lt" : ""}">${esc(title)}</h2><p>${line}</p>
+    ${topWordHTML()}
     ${versus() ? vsStatsHTML() : `<div class="endscore"><div><b>${me.score}</b><span>score</span></div><div><b>${me.cleared}</b><span>word${me.cleared === 1 ? "" : "s"}</span></div><div><b>${clock()}</b><span>time</span></div></div>
     <div class="endstats">${stats}</div>`}
     ${(me.bests || []).map(b => `<span class="newbest">★ New best: ${esc(b)}</span>`).join("")}
     ${mode === "daily" ? dailyResHTML(official) : ""}
-    ${versus() ? emojiBarHTML() : missedHTML()}
+    ${emojiBarHTML()}
     ${mode === "online" ? rematchStatusHTML() : ""}
-    <div class="menu">${buttons}</div>${versus() ? missedHTML() : ""}${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`, "endp");
+    ${missedHTML()}
+    <div class="menu">${buttons}</div>${mode === "daily" ? `<p class="copied" id="copied" role="status"></p>` : ""}`, "endp");
+  $("ovBody").classList.toggle("won", cls === "win");
 }
 
 $("overlay").addEventListener("click", e => {
