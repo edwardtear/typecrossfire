@@ -6186,7 +6186,7 @@ addEventListener("orientationchange", () => setTimeout(layout, 200));
 // ---------------------------------------------------------------------------
 const BOT_LEVELS = {
   easy:   { think: [7000, 10000], maxLen: 4, keyMs: 380, lenW: 0.5, highW: 0 },
-  normal: { think: [4500, 6500], maxLen: 5, keyMs: 220, lenW: 1.5, highW: 0.5, comboW: 3 },
+  normal: { think: [6000, 8500], maxLen: 5, keyMs: 260, lenW: 1, highW: 0.5, comboW: 1 },   // a word about every 9 s: halfway between easy and the old, tougher normal
   hard:   { think: [3300, 4500], maxLen: 6, minLen: 4, keyMs: 160, lenW: 1.5, highW: 1.5, comboW: 8 },   // 4-6 letter words, hunts combos
 };
 let bot = null;
