@@ -6327,96 +6327,132 @@ function localNet() {
   };
 }
 
-// Standalone web app: two phones connect directly (WebRTC through PeerJS).
-// The match code names a meeting point: whoever arrives first claims it,
-// the other connects to them. Same room shape as above, so the match code
-// below doesn't care which transport it runs on.
+// Standalone web app: phones connect directly (WebRTC through PeerJS).
+// The match code names a meeting point that only the match maker holds; everyone
+// else connects to them, and the maker passes updates on. Phones go quiet when you
+// switch apps (say, to send the invite), so nobody gives up: each phone keeps the
+// same id, and keeps trying until it's in. Same room shape as above.
 function peerNet() {
   const PREFIX = "typecrossfire-v1-";
   const OPTS = { debug: 0, ...(window.TC_PEER_OPTS || {}) };
+  const TRY_MS = 7000, QUIET_MS = 9000;   // give up on one connection attempt; treat a silent phone as gone
+  const rid = () => Math.random().toString(36).slice(2, 12);
   return {
-    join(name) {
+    join(name, host) {
       return new Promise((resolve, reject) => {
-        let mine = {}, snap = Object.freeze([]), peer = null, meId = "me", closed = false, done = false, anchor = false;
+        const HUB = PREFIX + name, meId = host ? HUB : `${HUB}-${rid()}`, token = rid() + rid();
+        let mine = {}, snap = Object.freeze([]), peer = null, closed = false, done = false, status = "connecting";
+        let dial = null, dialAt = 0, tries = 0, fails = 0, lastBeat = Date.now(), lastFix = 0;
         const fns = new Set(), conns = new Map(), others = new Map(), seen = new Map();
         const peerOf = (id, presence, isMe) => Object.freeze({ peer: id, presence, isMe, sameTab: isMe, kind: "viewer", guest: false, by: null, updatedAt: Date.now() });
         const rebuild = () => {
           snap = Object.freeze([peerOf(meId, mine, true), ...[...others].map(([id, pr]) => peerOf(id, pr, false))]);
           fns.forEach(f => { try { f({ peers: snap, joined: [], left: [], updated: [] }); } catch {} });
         };
+        const setStatus = v => { if (status !== v) { status = v; rebuild(); } };
         const send = (c, m) => { try { if (c.open) c.send(m); } catch {} };
         const all = m => conns.forEach(c => send(c, m));
-        let retry = null;
+        const shut = c => { try { c?.close(); } catch {} };
         const drop = (id, c) => {
-          if (c && conns.get(id) !== c) return;
           const had = conns.get(id);
-          conns.delete(id); seen.delete(id);
-          try { had?.close(); } catch {}
-          if (others.delete(id)) rebuild();
-          if (anchor) all({ t: "bye", from: id });
-          // relayed players came through the meeting point: without it they're gone too
-          if (!anchor && id === PREFIX + name) { for (const k of [...others.keys()]) if (!conns.has(k)) others.delete(k); rebuild(); }
-          // Lost the player holding the meeting point: try to take it over (or reach their new one).
-          if (!closed && id === PREFIX + name && !retry) retry = setTimeout(() => { retry = null; restart(); }, 1500);
+          if (!had || (c && had !== c)) return;
+          conns.delete(id); seen.delete(id); shut(had);
+          if (host) { if (others.delete(id)) rebuild(); all({ t: "bye", from: id }); }
+          else { others.clear(); status = "connecting"; tries = 0; dialAt = 0; rebuild(); }   // everyone reaches us through the maker
         };
         const attach = c => {
           c.on("open", () => {
-            conns.set(c.peer, c); seen.set(c.peer, Date.now()); send(c, { t: "p", p: mine });
-            if (anchor) others.forEach((p, id) => { if (id !== c.peer && conns.has(id)) send(c, { t: "p", from: id, p }); });
+            if (closed || (!host && c !== dial)) return shut(c);
+            const old = conns.get(c.peer);
+            conns.set(c.peer, c); seen.set(c.peer, Date.now());
+            if (old && old !== c) shut(old);
+            send(c, { t: "p", p: mine });
+            if (host) others.forEach((p, id) => { if (id !== c.peer && conns.has(id)) send(c, { t: "p", from: id, p }); });
+            else { dial = null; tries = 0; setStatus("ok"); }
           });
           c.on("data", m => {
-            if (!m || typeof m !== "object") return;
+            if (!m || typeof m !== "object" || conns.get(c.peer) !== c) return;
             seen.set(c.peer, Date.now());
             if (m.t === "p" && m.p && typeof m.p === "object") {
-              // relayed by the meeting point: the update is someone else's
-              const id = typeof m.from === "string" && m.from !== meId ? m.from : m.from === meId ? null : c.peer;
-              if (id) { others.set(id, m.p); rebuild(); }
-              if (!m.from && anchor) conns.forEach((o, oid) => { if (oid !== c.peer) send(o, { t: "p", from: c.peer, p: m.p }); });
+              // passed on by the match maker: the update is someone else's
+              const id = host || typeof m.from !== "string" ? c.peer : m.from;
+              if (id !== meId) { others.set(id, m.p); rebuild(); }
+              if (host) conns.forEach((o, oid) => { if (oid !== c.peer) send(o, { t: "p", from: c.peer, p: m.p }); });
             }
             else if (m.t === "bye") {
-              if (typeof m.from === "string") { if (others.delete(m.from)) rebuild(); }
+              if (!host && typeof m.from === "string") { if (m.from !== meId && others.delete(m.from)) rebuild(); }
               else drop(c.peer, c);
             }
           });
           c.on("close", () => drop(c.peer, c));
-          c.on("error", () => drop(c.peer, c));
+          c.on("error", () => { if (conns.get(c.peer) === c) drop(c.peer, c); else if (c === dial) dialAt = 0; });
         };
-        const start = asAnchor => {
-          const p = asAnchor ? new Peer(PREFIX + name, OPTS) : new Peer(OPTS);
-          peer = p; anchor = false;
-          p.on("open", id => {
-            if (peer !== p) return;
-            meId = id; anchor = !!asAnchor;
-            if (!asAnchor) attach(p.connect(PREFIX + name, { reliable: true, serialization: "json" }));
-            rebuild();
-            if (!done) { done = true; resolve(api); }
+        // Guests: one attempt at a time. If it hasn't opened in TRY_MS, start a fresh one.
+        const connect = () => {
+          const now = Date.now();
+          if (host || closed || conns.size || !peer?.open || now < dialAt) return;
+          if (dial) { const d = dial; dial = null; shut(d); if (++tries >= 2) setStatus("blocked"); }
+          dialAt = now + TRY_MS;
+          try { dial = peer.connect(HUB, { reliable: true, serialization: "json" }); if (dial) attach(dial); } catch { dial = null; }
+        };
+        const fail = e => { if (done || closed) return; closed = true; stop(); try { peer?.destroy(); } catch {} reject(e); };
+        const start = () => {
+          const p = peer = new Peer(meId, { ...OPTS, token });
+          p.on("open", () => {
+            if (peer !== p || closed) return;
+            fails = 0;
+            if (host) setStatus("ok"); else { dialAt = conns.size ? dialAt : 0; connect(); }
+            if (!done) { done = true; rebuild(); resolve(api); }
           });
-          p.on("connection", c => { if (peer === p) attach(c); });
-          p.on("disconnected", () => { if (!closed && peer === p && !p.destroyed) setTimeout(() => { try { if (peer === p && p.disconnected && !p.destroyed) p.reconnect(); } catch {} }, 1000); });
+          p.on("connection", c => { if (peer === p && host && !closed) attach(c); else shut(c); });
           p.on("error", e => {
             if (peer !== p || closed) return;
-            if (asAnchor && e.type === "unavailable-id") { p.destroy(); start(false); }
-            else if (!asAnchor && e.type === "peer-unavailable") { if (!retry) retry = setTimeout(() => { retry = null; restart(); }, 800); }
-            else if (!done) { closed = true; p.destroy(); reject(e); }
+            if (e.type === "peer-unavailable") {   // nobody holds this code (yet)
+              if (!conns.size) { const d = dial; dial = null; shut(d); dialAt = Date.now() + 1200; setStatus("nohost"); }
+            } else if (e.type === "browser-incompatible" || (!done && ++fails >= 3 && e.type !== "unavailable-id")) fail(e);
           });
         };
-        const restart = () => {
-          if (closed) return;
-          conns.forEach(c => { try { c.close(); } catch {} });
-          conns.clear();
-          try { peer?.destroy(); } catch {}
-          start(true);
+        // Stay reachable: a lost line to the match server is reopened under the same id.
+        const mend = () => {
+          if (closed || !peer || peer.open) return;
+          const now = Date.now();
+          if (now - lastFix < Math.min(8000, 500 * 2 ** Math.min(fails, 4))) return;
+          if (peer.destroyed) { lastFix = now; if (done) fails++; conns.clear(); seen.clear(); dial = null; start(); }
+          else if (peer.disconnected) { lastFix = now; if (done) fails++; try { peer.reconnect(); } catch {} }
         };
+        // Back from another app: the line to the server is often dead without saying so.
+        const wake = () => {
+          const now = Date.now();
+          lastBeat = now;
+          if (closed || !done) return;
+          seen.forEach((_, id) => seen.set(id, now));
+          fails = 0; lastFix = 0; tries = 0;
+          if (!conns.size) dialAt = 0;
+          try { if (!peer.destroyed && !peer.disconnected) peer.disconnect(); } catch {}
+          mend(); all({ t: "p", p: mine });
+        };
+        let hidAt = 0;
+        const vis = () => { if (document.hidden) hidAt = Date.now(); else if (hidAt && Date.now() - hidAt > 1500) { hidAt = 0; wake(); } };
         // Phones don't always report a dropped connection, so both sides check in.
         const beat = setInterval(() => {
-          all({ t: "k" });
-          const now = Date.now();
-          seen.forEach((t, id) => { if (now - t > 9000) drop(id); });
-        }, 2000);
+          const now = Date.now(), slept = now - lastBeat > 4000;
+          if (slept) wake();
+          lastBeat = now;
+          mend(); connect(); all({ t: "k" });
+          seen.forEach((t, id) => { if (now - t > QUIET_MS && !slept) drop(id); });
+        }, 1000);
         const bye = () => all({ t: "bye" });
-        addEventListener("pagehide", bye);
+        const shown = e => { if (e.persisted) wake(); };
+        function stop() {
+          clearInterval(beat); clearTimeout(limit);
+          removeEventListener("pagehide", bye); removeEventListener("pageshow", shown); removeEventListener("online", wake);
+          document.removeEventListener("visibilitychange", vis);
+        }
+        addEventListener("pagehide", bye); addEventListener("pageshow", shown); addEventListener("online", wake);
+        document.addEventListener("visibilitychange", vis);
         const api = {
           name,
+          status: () => status,
           presence(patch) {
             mine = { ...mine };
             for (const k in patch) patch[k] === null ? delete mine[k] : (mine[k] = patch[k]);
@@ -6427,17 +6463,34 @@ function peerNet() {
           peers: () => snap,
           onPeers(f) { fns.add(f); queueMicrotask(() => f({ peers: snap, joined: snap, left: [], updated: [] })); return () => fns.delete(f); },
           leave() {
-            closed = true; bye(); clearInterval(beat); clearTimeout(retry);
-            removeEventListener("pagehide", bye); fns.clear();
+            closed = true; bye(); stop(); fns.clear();
             setTimeout(() => { try { peer?.destroy(); } catch {} }, 150);
             return Promise.resolve();
           },
         };
-        setTimeout(() => { if (!done) { closed = true; clearInterval(beat); try { peer?.destroy(); } catch {} reject(new Error("timeout")); } }, 15000);
-        start(true);
+        const limit = setTimeout(() => fail(new Error("timeout")), 20000);
+        start();
       });
     },
   };
+}
+
+// Keep the screen on while you're in a friend match: a phone that locks drops out.
+let screenLock = null;
+async function keepAwake() {
+  const want = !!room && !document.hidden;
+  if (!want) { const l = screenLock; screenLock = null; try { await l?.release(); } catch {} return; }
+  if (screenLock && !screenLock.released) return;
+  try { screenLock = await navigator.wakeLock?.request("screen"); if (!room) keepAwake(); } catch {}
+}
+document.addEventListener("visibilitychange", keepAwake);
+
+// What a guest sees while they're not in yet.
+function joiningMsg() {
+  const st = room?.status?.();
+  return st === "nohost" ? `No match with code ${esc(code)} yet. One of you taps Create match and shares the code. If they already did, ask them to go back to the game.`
+    : st === "blocked" ? "Can't reach the match maker's phone yet. Ask them to open the game and keep it on screen. Still trying…"
+    : "Connecting to the match…";
 }
 
 async function initNet() {
@@ -6493,7 +6546,7 @@ const inviteHTML = (big, extra = "") => `<div class="invite${big ? " big" : ""}"
 function showLobby() {
   const opp = findOpp(), p = opp?.presence, mine = iAmReady(), theirs = !!opp && oppReady(p);
   const pl = (name, tag, st, on, empty, av) => `<li class="${empty ? "empty" : ""}"><span class="av">${empty ? '<i class="spin" aria-hidden="true"></i>' : av}</span><span class="nm">${esc(name)}${tag ? `<small>${tag}</small>` : ""}</span>${st ? `<span class="st${on ? " on" : ""}">${st}</span>` : ""}</li>`;
-  const msg = !opp ? (role === "host" ? "Send the invite to a friend." : "Waiting for the player who made this code…")
+  const msg = !opp ? (role === "host" ? (room ? "Send the invite to a friend." : "Setting up your match…") : joiningMsg())
     : mine && theirs ? "Both ready. Starting…"
     : mine ? `Waiting for ${esc(oppName(opp))} to tap Ready…`
     : theirs ? `${esc(oppName(opp))} is ready. Tap Ready to start!` : "Tap Ready when you're set.";
@@ -6503,7 +6556,7 @@ function showLobby() {
     <div class="code" aria-label="Match code">${esc(code)}</div>
     <ul class="plist">
       ${pl(myName || "You", "you", mine ? "Ready ✓" : "Not ready", mine, false, AVATARS[myAvatar])}
-      ${opp ? pl(oppName(opp), "", theirs ? "Ready ✓" : "Not ready", theirs, false, avOf(opp)) : pl("Waiting for a friend to join…", "", "", false, true)}
+      ${opp ? pl(oppName(opp), "", theirs ? "Ready ✓" : "Not ready", theirs, false, avOf(opp)) : pl(role === "host" ? "Waiting for a friend to join…" : "Waiting for the match maker…", "", "", false, true)}
     </ul>
     <section class="sgroup lrules"><h3>Match rules${role === "host" ? "" : " <small>set by the host</small>"}</h3>
       ${role === "host" ? itemsSegHTML() : `<p class="lrule"><span>Items</span><b>${p?.items === false ? "Off" : "On 🛡⭐💣"}</b></p>`}
@@ -6573,7 +6626,8 @@ async function enterRoom(asRole, c, asTeam) {
   me.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
   if (asTeam) teamLobby(); else showLobby();
   try {
-    room = await net.join("tc-" + code.toLowerCase());
+    room = await net.join("tc-" + code.toLowerCase(), asRole === "host");
+    keepAwake();
   } catch {
     room = null;
     overlay(`<h2>Couldn't join</h2><p>${window.TC_WEB ? "Couldn't reach the match server. Check your internet connection and try again." : "The match room didn't open. Try again in a moment."}</p><div class="menu"><button class="btn" data-act="menu">Back</button></div>`);
@@ -6589,7 +6643,7 @@ const joinMatch = c => needProfile(`Join match ${String(c).toUpperCase().slice(0
 
 async function leaveMatch(quiet) {
   const r = room;
-  room = null; role = null; oppPeer = null;
+  room = null; role = null; oppPeer = null; keepAwake();
   if (r) { try { await r.leave(); } catch {} }
   if (!quiet) toMenu();
 }
@@ -7054,7 +7108,7 @@ function teamSeatsFrom(spec) {
 function teamLobby() {
   const host = role === "host", h = host ? null : teamHostPeer();
   const spec = host ? team.spec : h?.presence?.seats;
-  if (!Array.isArray(spec) || spec.length !== 4) { overlay(`<h2>Match ${esc(code)}</h2><p class="lobbymsg">Connecting to the host…</p><div class="menu"><button class="btn alt" data-act="leave">Leave</button></div>`, "lobby"); return; }
+  if (!Array.isArray(spec) || spec.length !== 4) { overlay(`<h2>Match ${esc(code)}</h2><p class="lobbymsg">${joiningMsg()}</p><div class="menu"><button class="btn alt" data-act="leave">Leave</button></div>`, "lobby"); return; }
   const id = myPeerId(), lvl = host ? team.level : (BOT_LEVELS[h?.presence?.lvl] ? h.presence.lvl : "normal");
   const humans = spec.filter(x => x?.p);
   const readyOf = x => x.p === id ? iAmReady() : num(room.peers().find(p => p.peer === x.p)?.presence?.ready, 1e6) > curN;
@@ -7067,7 +7121,7 @@ function teamLobby() {
   };
   const mine = iAmReady(), allReady = humans.every(readyOf);
   const waitNext = !host && !spec.some(x => x?.p === id) && h?.presence?.phase === "playing";
-  const msg = waitNext ? "A match is on. You'll be seated for the next one." : humans.length < 2 && host ? "Send the invite. Empty seats become bots." : mine && allReady ? "Everyone's ready. Starting…" : mine ? "Waiting for everyone to tap Ready…" : "Tap Ready when you're set.";
+  const msg = waitNext ? "A match is on. You'll be seated for the next one." : humans.length < 2 && host ? (room ? "Send the invite. Empty seats become bots." : "Setting up your match…") : mine && allReady ? "Everyone's ready. Starting…" : mine ? "Waiting for everyone to tap Ready…" : "Tap Ready when you're set.";
   overlay(`
     <h2>${host ? "Your 2v2" : "2v2 match"}</h2>
     <div class="code" aria-label="Match code">${esc(code)}</div>
